@@ -6,20 +6,33 @@
   "scope": "./",
   "start_url": "./?demo=1",
   "display": "standalone",
-  "background_color": "#F8FAFC",
-  "theme_color": "#0F766E",
+  "background_color": "#101828",
+  "theme_color": "#101828",
   "icons": [
     {
       "src": "./assets/icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "./assets/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./assets/brand/vitrinezap-symbol.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
-  ]
+  ],
+  "description": "VitrineZap: vitrine com pedido pelo WhatsApp e gestão do negócio, direto no celular."
 }

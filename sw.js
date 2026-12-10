@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vitrine-zap-v19';
+const CACHE_NAME = 'vitrine-zap-v19-2';
 const ASSETS = [
   './',
   './index.html',
@@ -26,6 +26,10 @@ const ASSETS = [
   './src/presets.js',
   './src/mechanics/registry.js',
   './assets/icons/icon-192.png',
+  './assets/icons/icon-512.png',
+  './assets/icons/maskable-512.png',
+  './assets/icons/favicon-32.png',
+  './assets/brand/vitrinezap-symbol.svg',
   './manifest.webmanifest',
 ];
 

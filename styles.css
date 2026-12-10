@@ -975,3 +975,7 @@ button, .btn, .pill-btn, .seg-btn, .pay-pill, .qty-btn, .pack-chip, .slot-chip, 
 .reorder-text { min-width: 0; font-size: 0.85rem; line-height: 1.35; }
 .reorder-text span { display: block; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .reorder-card .btn { flex-shrink: 0; min-height: 44px; }
+
+/* v19 ciclo marca-mae: assinatura discreta, herda a cor de texto do tema do lojista */
+.made-with { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 14px 0 0; font-size: 0.72rem; color: var(--text-muted); opacity: .85; }
+.made-with svg { display: block; height: 22px; width: auto; }
