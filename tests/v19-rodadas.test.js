@@ -140,3 +140,19 @@ test('R6 P0 (E-* + todas as clientes): WhatsApp e Pix salvos no Estúdio valem p
   assert.doesNotMatch(app, /state\.pixKey \|\| state\.contact\?\.pixKey/);
   assert.match(app, /state\.contact = \{ \.\.\.\(state\.contact \|\| \{\}\), whatsapp: state\.whatsapp, pixKey: state\.pixKey \};/);
 });
+
+test('R7 P1 (E-LAN, E-PAD uma mão no celular): remover produto tem "Desfazer" e a lista do Estúdio escapa o texto', () => {
+  const app = read('app.js');
+  const toast = app.slice(app.indexOf('function showToast'), app.indexOf('function showToast') + 1200);
+  assert.match(toast, /actionLabel/);
+  assert.match(toast, /onAction/);
+  const rm = app.slice(app.indexOf("listEl.querySelectorAll('.remove-item-btn')"), app.indexOf("listEl.querySelectorAll('.remove-item-btn')") + 900);
+  assert.match(rm, /actionLabel: 'Desfazer'/);
+  assert.match(rm, /splice\(idx, 0, removed\)/);
+  const list = app.slice(app.indexOf("listEl.innerHTML = (state.items || []).map(item => `"), app.indexOf("listEl.querySelectorAll('.inline-price-input')"));
+  assert.doesNotMatch(list, /\$\{item\.(name|category)\}/);
+});
+
+test('R7 P2 (E-PAD, E-BAR): Estúdio sem "WebP"/"offline" no rótulo da foto', () => {
+  assert.doesNotMatch(read('index.html'), /WebP|320x320 offline/);
+});

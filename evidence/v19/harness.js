@@ -16,7 +16,7 @@ export const PERSONAS = {
   'C-PAD-1': ['padaria', 'C', 'I390'], 'C-PAD-2': ['padaria', 'C', 'A360'], 'C-PAD-3': ['padaria', 'C', 'A360', 'low-vision'],
   'C-PET-1': ['petshop', 'C', 'A360'], 'C-PET-2': ['petshop', 'C', 'I390', 'one-hand'], 'C-PET-3': ['petshop', 'C', 'PC', 'screen-reader'],
 };
-const JARGON = /\b(API|JSON|localStorage|undefined|NaN|null|SVG|PWA|token|hash|mock|lorem|Zero-API|wa\.me|payload|\[object)\b/;
+const JARGON = /\b(API|JSON|localStorage|undefined|NaN|null|SVG|PWA|WebP|cache|token|hash|mock|lorem|Zero-API|wa\.me|payload|\[object)\b/;
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 
 function lum(rgb) {
@@ -401,6 +401,7 @@ export function startRound(n, { personas = () => true, gateWidths = [320, 360, 3
         g[`links:${niche}`] = L.filter(f => f.sev !== 'P3').length ? L.map(f => f.detail).join(' | ') : 'ok';
       }
       g.contato = await contactCheck('padaria');
+      g.desfazer = await undoCheck('padaria');
       g.offline = await swCheck();
       window.__round.gate = g;
       await save(`evidence/v19/r${n}/${label}.json`, { round: n, at: new Date().toISOString(), note: 'personas simuladas', results: pack(results), gate: g });
@@ -629,4 +630,22 @@ export async function contactCheck(niche = 'lanchonete') {
   if (!/wa\.me\/5515981112222\b/.test(url)) bad.push(`pedido foi para ${(url.match(/wa\.me\/(\d+)/) || [])[1]}`);
   if (pixVisible) bad.push('botão de Pix aparece sem chave');
   return bad.length ? bad.join('; ') : 'ok';
+}
+
+// Remover produto por engano: "Desfazer" devolve na mesma posição e grava.
+export async function undoCheck(niche = 'padaria') {
+  const ctx = await frame(`/?vertical=${niche}&demo=0&u=${Date.now()}`, 360, 800);
+  const { W, D } = ctx;
+  D.getElementById('open-studio-btn').click(); await wait(300);
+  D.querySelector('.tab-btn[data-tab="catalog"]')?.click(); await wait(150);
+  const names = () => [...D.querySelectorAll('#admin-items-list .admin-item-row strong')].map(s => s.textContent);
+  const before = JSON.stringify(names());
+  D.querySelectorAll('.remove-item-btn')[1]?.click(); await wait(200);
+  const act = D.querySelector('.toast-action');
+  act?.click(); await wait(200);
+  const saved = JSON.stringify((JSON.parse(W.localStorage.getItem('vitrine_zap_local_state_v8') || '{}').items || []).map(i => i.name));
+  const ok = act && JSON.stringify(names()) === before && saved === before;
+  W.localStorage.removeItem('vitrine_zap_local_state_v8');
+  ctx.f.remove();
+  return ok ? 'ok' : 'remover produto sem desfazer';
 }

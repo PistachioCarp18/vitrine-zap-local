@@ -1,0 +1,819 @@
+{
+ "round": 7,
+ "at": "2026-12-10T23:25:14.669Z",
+ "note": "personas simuladas",
+ "results": [
+  {
+   "id": "E-BAR",
+   "niche": "barbearia",
+   "kind": "empreendedor",
+   "w": 360,
+   "score": 9.8,
+   "m": {
+    "clicks": 12,
+    "ms": 5603,
+    "tasks": {
+     "avancarPedido": 2,
+     "cadastrarProduto": 7,
+     "corDaMarca": "ok"
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "funcionalidade",
+     "gap",
+     "G-BAR-LEMBRETE: falta lembrar o cliente do horário na véspera, em 1 toque pelo WhatsApp"
+    ]
+   ]
+  },
+  {
+   "id": "E-FLO",
+   "niche": "floricultura",
+   "kind": "empreendedor",
+   "w": 360,
+   "score": 9.8,
+   "m": {
+    "clicks": 12,
+    "ms": 5552,
+    "tasks": {
+     "avancarPedido": 2,
+     "cadastrarProduto": 7,
+     "corDaMarca": "ok"
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "funcionalidade",
+     "gap",
+     "G-FLO-CARTOES: falta imprimir os cartões das entregas do dia"
+    ]
+   ]
+  },
+  {
+   "id": "E-LAN",
+   "niche": "lanchonete",
+   "kind": "empreendedor",
+   "w": 390,
+   "score": 9.8,
+   "m": {
+    "clicks": 12,
+    "ms": 5615,
+    "tasks": {
+     "avancarPedido": 2,
+     "cadastrarProduto": 7,
+     "corDaMarca": "ok"
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "funcionalidade",
+     "gap",
+     "G-LAN-MAISVENDIDOS: falta ver os itens mais vendidos da semana para planejar compras"
+    ]
+   ]
+  },
+  {
+   "id": "E-MOD",
+   "niche": "moda",
+   "kind": "empreendedor",
+   "w": 390,
+   "score": 9.8,
+   "m": {
+    "clicks": 12,
+    "ms": 5289,
+    "tasks": {
+     "avancarPedido": 2,
+     "cadastrarProduto": 7,
+     "corDaMarca": "ok"
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "funcionalidade",
+     "gap",
+     "G-MOD-LINKPECA: falta mandar o link de uma peça específica no direct"
+    ]
+   ]
+  },
+  {
+   "id": "E-OFI",
+   "niche": "oficina",
+   "kind": "empreendedor",
+   "w": 1366,
+   "score": 9.3,
+   "m": {
+    "clicks": 12,
+    "ms": 5494,
+    "tasks": {
+     "avancarPedido": 2,
+     "cadastrarProduto": 7,
+     "corDaMarca": "ok"
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "estúdio:marca",
+     "small-target",
+     "6 alvo(s) < 44px: #copy-store-link-btn.btn, #print-table-tent-btn.btn, #cfg-color.color-input, .mech-toggle-btn"
+    ],
+    [
+     "P3",
+     "estúdio:produtos",
+     "small-target",
+     "13 alvo(s) < 44px: .btn, .inline-price-input"
+    ],
+    [
+     "P3",
+     "funcionalidade",
+     "gap",
+     "G-OFI-PLACA: falta ver o histórico de serviços pela placa do carro"
+    ]
+   ]
+  },
+  {
+   "id": "E-PAD",
+   "niche": "padaria",
+   "kind": "empreendedor",
+   "w": 360,
+   "score": 9.8,
+   "m": {
+    "clicks": 12,
+    "ms": 5490,
+    "tasks": {
+     "avancarPedido": 2,
+     "cadastrarProduto": 7,
+     "corDaMarca": "ok"
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "funcionalidade",
+     "gap",
+     "G-PAD-IMPRIMIR: falta imprimir a lista de produção do dia para a cozinha"
+    ]
+   ]
+  },
+  {
+   "id": "E-PET",
+   "niche": "petshop",
+   "kind": "empreendedor",
+   "w": 390,
+   "score": 9.8,
+   "m": {
+    "clicks": 12,
+    "ms": 5581,
+    "tasks": {
+     "avancarPedido": 2,
+     "cadastrarProduto": 7,
+     "corDaMarca": "ok"
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "funcionalidade",
+     "gap",
+     "G-PET-BANHO: falta lembrete de banho recorrente (a cada 15 ou 30 dias)"
+    ]
+   ]
+  },
+  {
+   "id": "C-BAR-1",
+   "niche": "barbearia",
+   "kind": "cliente",
+   "w": 360,
+   "score": 9.8,
+   "m": {
+    "clicks": 7,
+    "ms": 2744,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sua Reserva",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-BAR-2",
+   "niche": "barbearia",
+   "kind": "cliente",
+   "w": 390,
+   "score": 9.5,
+   "m": {
+    "clicks": 7,
+    "ms": 2756,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sua Reserva",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ],
+    [
+     "P3",
+     "funcionalidade",
+     "gap",
+     "G-BAR-REPETIR: falta remarcar com o mesmo barbeiro do último corte"
+    ]
+   ]
+  },
+  {
+   "id": "C-BAR-3",
+   "niche": "barbearia",
+   "kind": "cliente",
+   "w": 683,
+   "score": 9.8,
+   "m": {
+    "clicks": 7,
+    "ms": 3898,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sua Reserva",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-FLO-1",
+   "niche": "floricultura",
+   "kind": "cliente",
+   "w": 390,
+   "score": 9.5,
+   "m": {
+    "clicks": 8,
+    "ms": 2834,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Cesta Floral",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ],
+    [
+     "P3",
+     "funcionalidade",
+     "gap",
+     "G-FLO-CARTAO: falta ver como fica o cartão antes de enviar"
+    ]
+   ]
+  },
+  {
+   "id": "C-FLO-2",
+   "niche": "floricultura",
+   "kind": "cliente",
+   "w": 1366,
+   "score": 9.8,
+   "m": {
+    "clicks": 7,
+    "ms": 2530,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Cesta Floral",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-FLO-3",
+   "niche": "floricultura",
+   "kind": "cliente",
+   "w": 360,
+   "score": 9.8,
+   "m": {
+    "clicks": 8,
+    "ms": 3978,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Cesta Floral",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-LAN-1",
+   "niche": "lanchonete",
+   "kind": "cliente",
+   "w": 360,
+   "score": 9.5,
+   "m": {
+    "clicks": 8,
+    "ms": 2969,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sacola",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (5 itens)"
+    ],
+    [
+     "P3",
+     "funcionalidade",
+     "gap",
+     "G-LAN-ETA: falta saber o tempo estimado até o lanche chegar antes de pedir"
+    ]
+   ]
+  },
+  {
+   "id": "C-LAN-2",
+   "niche": "lanchonete",
+   "kind": "cliente",
+   "w": 390,
+   "score": 9.8,
+   "m": {
+    "clicks": 8,
+    "ms": 2906,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sacola",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (5 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-LAN-3",
+   "niche": "lanchonete",
+   "kind": "cliente",
+   "w": 1366,
+   "score": 9.8,
+   "m": {
+    "clicks": 7,
+    "ms": 2428,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sacola",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (5 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-MOD-1",
+   "niche": "moda",
+   "kind": "cliente",
+   "w": 390,
+   "score": 9.8,
+   "m": {
+    "clicks": 8,
+    "ms": 3022,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sacola",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-MOD-2",
+   "niche": "moda",
+   "kind": "cliente",
+   "w": 1366,
+   "score": 9.8,
+   "m": {
+    "clicks": 7,
+    "ms": 3288,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sacola",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-MOD-3",
+   "niche": "moda",
+   "kind": "cliente",
+   "w": 360,
+   "score": 9.8,
+   "m": {
+    "clicks": 8,
+    "ms": 4763,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sacola",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-OFI-1",
+   "niche": "oficina",
+   "kind": "cliente",
+   "w": 360,
+   "score": 9.8,
+   "m": {
+    "clicks": 10,
+    "ms": 3483,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Pré-Orçamento Técnico",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-OFI-2",
+   "niche": "oficina",
+   "kind": "cliente",
+   "w": 390,
+   "score": 9.8,
+   "m": {
+    "clicks": 10,
+    "ms": 3506,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Pré-Orçamento Técnico",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-OFI-3",
+   "niche": "oficina",
+   "kind": "cliente",
+   "w": 683,
+   "score": 9.8,
+   "m": {
+    "clicks": 10,
+    "ms": 4077,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Pré-Orçamento Técnico",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-PAD-1",
+   "niche": "padaria",
+   "kind": "cliente",
+   "w": 390,
+   "score": 9.8,
+   "m": {
+    "clicks": 8,
+    "ms": 2919,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sua Encomenda",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-PAD-2",
+   "niche": "padaria",
+   "kind": "cliente",
+   "w": 360,
+   "score": 9.8,
+   "m": {
+    "clicks": 8,
+    "ms": 2972,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sua Encomenda",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-PAD-3",
+   "niche": "padaria",
+   "kind": "cliente",
+   "w": 360,
+   "score": 9.8,
+   "m": {
+    "clicks": 8,
+    "ms": 4450,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sua Encomenda",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-PET-1",
+   "niche": "petshop",
+   "kind": "cliente",
+   "w": 360,
+   "score": 9.8,
+   "m": {
+    "clicks": 8,
+    "ms": 2762,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sacola do Pet",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-PET-2",
+   "niche": "petshop",
+   "kind": "cliente",
+   "w": 390,
+   "score": 9.8,
+   "m": {
+    "clicks": 8,
+    "ms": 2906,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sacola do Pet",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-PET-3",
+   "niche": "petshop",
+   "kind": "cliente",
+   "w": 1366,
+   "score": 9.8,
+   "m": {
+    "clicks": 7,
+    "ms": 3649,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sacola do Pet",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P3",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  }
+ ],
+ "gate": {
+  "lanchonete@320": "ok",
+  "padaria@320": "ok",
+  "petshop@320": "ok",
+  "oficina@320": "ok",
+  "barbearia@320": "ok",
+  "moda@320": "ok",
+  "floricultura@320": "ok",
+  "lanchonete@360": "ok",
+  "padaria@360": "ok",
+  "petshop@360": "ok",
+  "oficina@360": "ok",
+  "barbearia@360": "ok",
+  "moda@360": "ok",
+  "floricultura@360": "ok",
+  "lanchonete@390": "ok",
+  "padaria@390": "ok",
+  "petshop@390": "ok",
+  "oficina@390": "ok",
+  "barbearia@390": "ok",
+  "moda@390": "ok",
+  "floricultura@390": "ok",
+  "lanchonete@430": "ok",
+  "padaria@430": "ok",
+  "petshop@430": "ok",
+  "oficina@430": "ok",
+  "barbearia@430": "ok",
+  "moda@430": "ok",
+  "floricultura@430": "ok",
+  "lanchonete@1366": "ok",
+  "padaria@1366": "ok",
+  "petshop@1366": "ok",
+  "oficina@1366": "ok",
+  "barbearia@1366": "ok",
+  "moda@1366": "ok",
+  "floricultura@1366": "ok",
+  "lanchonete@1920": "ok",
+  "padaria@1920": "ok",
+  "petshop@1920": "ok",
+  "oficina@1920": "ok",
+  "barbearia@1920": "ok",
+  "moda@1920": "ok",
+  "floricultura@1920": "ok",
+  "xss:lanchonete": "ok",
+  "estados:lanchonete": "ok",
+  "xss:padaria": "ok",
+  "estados:padaria": "ok",
+  "xss:petshop": "ok",
+  "estados:petshop": "ok",
+  "xss:oficina": "ok",
+  "estados:oficina": "ok",
+  "xss:barbearia": "ok",
+  "estados:barbearia": "ok",
+  "xss:moda": "ok",
+  "estados:moda": "ok",
+  "xss:floricultura": "ok",
+  "estados:floricultura": "ok",
+  "links:lanchonete": "ok",
+  "links:padaria": "ok",
+  "links:petshop": "ok",
+  "links:oficina": "ok",
+  "links:barbearia": "ok",
+  "links:moda": "ok",
+  "links:floricultura": "ok",
+  "contato": "ok",
+  "desfazer": "ok",
+  "offline": "ok"
+ }
+}

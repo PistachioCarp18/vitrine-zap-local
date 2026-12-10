@@ -220,14 +220,26 @@
     return store.loadState(NICHE_PRESETS.lanchonete);
   }
 
-  function showToast(msg) {
+  // v19 r7: toast com ação opcional ("Desfazer"); com ação fica 6s para dar tempo de tocar.
+  function showToast(msg, { actionLabel = '', onAction = null } = {}) {
     const wrap = document.getElementById('toast-container');
     wrap.innerHTML = '';
     const el = document.createElement('div');
     el.className = 'toast';
-    el.textContent = msg;
+    const text = document.createElement('span');
+    text.textContent = msg;
+    el.appendChild(text);
+    if (actionLabel && typeof onAction === 'function') {
+      el.classList.add('toast-has-action');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-action';
+      btn.textContent = actionLabel;
+      btn.addEventListener('click', () => { el.remove(); onAction(); });
+      el.appendChild(btn);
+    }
     wrap.appendChild(el);
-    setTimeout(() => { if (el.parentNode) el.remove(); }, 2500);
+    setTimeout(() => { if (el.parentNode) el.remove(); }, actionLabel ? 6000 : 2500);
   }
 
   function initTheme() {
@@ -2327,9 +2339,9 @@
     const listEl = document.getElementById('admin-items-list');
     listEl.innerHTML = (state.items || []).map(item => `
       <div class="admin-item-row">
-        <div><strong>${item.name}</strong> <span class="cart-row-sub">(${item.category}${item.paused ? ' • Pausado' : ''})</span></div>
+        <div><strong>${escapeHtml(item.name)}</strong> <span class="cart-row-sub">(${escapeHtml(item.category)}${item.paused ? ' • Pausado' : ''})</span></div>
         <div class="inline-actions">
-          <input type="number" step="0.01" min="0" class="inline-price-input mono" data-id="${item.id}" value="${Number(item.price).toFixed(2)}" aria-label="Preço de ${item.name}" />
+          <input type="number" step="0.01" min="0" class="inline-price-input mono" data-id="${item.id}" value="${Number(item.price).toFixed(2)}" aria-label="Preço de ${escapeHtml(item.name)}" />
           <button type="button" class="btn btn-secondary btn-sm toggle-pause-btn" data-id="${item.id}">${item.paused ? 'Ativar' : 'Pausar'}</button>
           <button type="button" class="btn btn-secondary btn-sm remove-item-btn" data-id="${item.id}">Remover</button>
         </div>
@@ -2352,9 +2364,24 @@
     });
     listEl.querySelectorAll('.remove-item-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        state.items = (state.items || []).filter(i => i.id !== btn.dataset.id);
+        const items = state.items || [];
+        const idx = items.findIndex(i => i.id === btn.dataset.id);
+        if (idx < 0) return;
+        const removed = items[idx];
+        state.items = items.filter(i => i.id !== btn.dataset.id);
         store.saveState(state);
         renderAll();
+        showToast(`"${removed.name}" removido.`, {
+          actionLabel: 'Desfazer',
+          onAction: () => {
+            const next = [...(state.items || [])];
+            next.splice(idx, 0, removed);
+            state.items = next;
+            store.saveState(state);
+            renderAll();
+            showToast('Produto de volta na vitrine.');
+          },
+        });
       });
     });
 

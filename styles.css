@@ -990,3 +990,8 @@ button, .btn, .pill-btn, .seg-btn, .pay-pill, .qty-btn, .pack-chip, .slot-chip, 
 .text-input[aria-invalid="true"], input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: #D92D20 !important; box-shadow: 0 0 0 1px #D92D20; }
 
 [hidden] { display: none !important; }
+
+/* v19 r7: toast com ação (Desfazer) */
+.toast-has-action { display: flex; align-items: center; gap: 12px; pointer-events: auto; }
+.toast-action { all: unset; cursor: pointer; min-height: 44px; min-width: 44px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; color: #FFB020; text-decoration: underline; text-underline-offset: 3px; }
+.toast-action:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; border-radius: 4px; }
