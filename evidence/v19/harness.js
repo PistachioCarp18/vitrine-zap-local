@@ -1,0 +1,358 @@
+/* VitrineZap — harness de teste com personas simuladas (ciclo v19).
+ * Uso na prévia local: const h = await import('/evidence/v19/harness.js?v=' + Date.now());
+ *   await h.runCustomer('C-LAN-1')   |   await h.runOwner('E-LAN')   |   await h.runAll()
+ * Cada jornada roda num iframe na largura do aparelho da persona e devolve medições e achados.
+ */
+export const DEVICES = { A360: [360, 800], I390: [390, 844], PC: [1366, 768] };
+export const PERSONAS = {
+  'E-BAR': ['barbearia', 'E', 'A360'], 'E-FLO': ['floricultura', 'E', 'A360'], 'E-LAN': ['lanchonete', 'E', 'I390'],
+  'E-MOD': ['moda', 'E', 'I390'], 'E-OFI': ['oficina', 'E', 'PC'], 'E-PAD': ['padaria', 'E', 'A360'], 'E-PET': ['petshop', 'E', 'I390'],
+  'C-BAR-1': ['barbearia', 'C', 'A360'], 'C-BAR-2': ['barbearia', 'C', 'I390', 'one-hand'], 'C-BAR-3': ['barbearia', 'C', 'PC', 'low-vision'],
+  'C-FLO-1': ['floricultura', 'C', 'I390'], 'C-FLO-2': ['floricultura', 'C', 'PC', 'color-blind'], 'C-FLO-3': ['floricultura', 'C', 'A360', 'low-vision'],
+  'C-LAN-1': ['lanchonete', 'C', 'A360'], 'C-LAN-2': ['lanchonete', 'C', 'I390', 'one-hand'], 'C-LAN-3': ['lanchonete', 'C', 'PC', 'tremor'],
+  'C-MOD-1': ['moda', 'C', 'I390'], 'C-MOD-2': ['moda', 'C', 'PC', 'screen-reader'], 'C-MOD-3': ['moda', 'C', 'A360', 'low-vision'],
+  'C-OFI-1': ['oficina', 'C', 'A360'], 'C-OFI-2': ['oficina', 'C', 'I390', 'one-hand'], 'C-OFI-3': ['oficina', 'C', 'PC', 'keyboard'],
+  'C-PAD-1': ['padaria', 'C', 'I390'], 'C-PAD-2': ['padaria', 'C', 'A360'], 'C-PAD-3': ['padaria', 'C', 'A360', 'low-vision'],
+  'C-PET-1': ['petshop', 'C', 'A360'], 'C-PET-2': ['petshop', 'C', 'I390', 'one-hand'], 'C-PET-3': ['petshop', 'C', 'PC', 'screen-reader'],
+};
+const JARGON = /\b(API|JSON|localStorage|undefined|NaN|null|SVG|PWA|token|hash|mock|lorem|Zero-API|wa\.me|payload|\[object)\b/;
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+function lum(rgb) {
+  const m = (rgb.match(/[\d.]+/g) || [0, 0, 0]).map(Number);
+  const c = m.slice(0, 3).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+
+async function frame(url, w, h) {
+  const f = document.createElement('iframe');
+  f.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${h}px;opacity:0;pointer-events:none;border:0`;
+  f.src = url;
+  document.body.appendChild(f);
+  await Promise.race([new Promise(r => (f.onload = r)), wait(8000)]);
+  await wait(900);
+  const W = f.contentWindow;
+  const errors = [];
+  W.addEventListener('error', e => errors.push(String(e.message).slice(0, 120)));
+  W.addEventListener('unhandledrejection', e => errors.push('promise: ' + String(e.reason).slice(0, 100)));
+  W.__opened = [];
+  W.open = (u) => { W.__opened.push(String(u)); return null; };
+  W.confirm = () => true;
+  return { f, W, D: f.contentDocument, errors };
+}
+
+function visible(W, e) {
+  const r = e.getBoundingClientRect();
+  const s = W.getComputedStyle(e);
+  return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.05;
+}
+function solidBg(W, e) {
+  for (let n = e; n && n.nodeType === 1; n = n.parentElement) {
+    const s = W.getComputedStyle(n);
+    if (s.backgroundImage && s.backgroundImage !== 'none') return null;
+    const bg = s.backgroundColor;
+    const a = (bg.match(/[\d.]+/g) || [])[3];
+    if (bg && bg !== 'transparent' && (a === undefined || Number(a) > 0.95)) return bg;
+  }
+  return 'rgb(255, 255, 255)';
+}
+const label = (e) => (e.id ? '#' + e.id : '') + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/)[0] : '') || e.tagName.toLowerCase();
+
+// Inspeção estática da tela visível (escopo = elemento raiz).
+export function inspect(ctx, root, screen, w) {
+  const { W, D } = ctx;
+  const out = [];
+  const vw = D.documentElement.clientWidth;
+  const scrollers = '[class*=scroll], [class*=chips], [class*=rail], [class*=carousel], [class*=strip], [class*=row-x], .category-bar, .biz-chips, .biz-tabs';
+  const all = [...root.querySelectorAll('*')].filter(e => visible(W, e));
+  const over = all.filter(e => { const r = e.getBoundingClientRect(); return r.right > vw + 1 && !e.closest(scrollers); });
+  if (over.length) out.push({ sev: 'P1', type: 'overflow', screen, w, detail: `${over.length} elemento(s) passam da tela (${label(over[0])})` });
+  if (D.documentElement.scrollWidth > vw + 1) out.push({ sev: 'P1', type: 'h-scroll', screen, w, detail: `página rola na horizontal (${D.documentElement.scrollWidth}px > ${vw}px)` });
+  const small = all.filter(e => e.matches('button, a[href], input:not([type=hidden]), select, [role=button], [role=tab], [role=radio]'))
+    .filter(e => { const r = e.getBoundingClientRect(); return (r.height < 44 || r.width < 44) && !e.matches('input[type=checkbox], input[type=radio]') && !e.closest('.made-with'); });
+  if (small.length) out.push({ sev: w < 768 ? 'P2' : 'P3', type: 'small-target', screen, w, detail: `${small.length} alvo(s) < 44px: ${[...new Set(small.slice(0, 4).map(label))].join(', ')}` });
+  if (w < 768) {
+    const zoom = all.filter(e => e.matches('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea') && parseFloat(W.getComputedStyle(e).fontSize) < 16);
+    if (zoom.length) out.push({ sev: 'P1', type: 'ios-zoom', screen, w, detail: `${zoom.length} campo(s) com fonte < 16px dão zoom no iPhone: ${[...new Set(zoom.slice(0, 4).map(label))].join(', ')}` });
+  }
+  const unlabeled = all.filter(e => e.matches('input:not([type=hidden]), select, textarea') && !(e.labels && e.labels.length) && !e.getAttribute('aria-label') && !e.getAttribute('aria-labelledby') && !e.title);
+  if (unlabeled.length) out.push({ sev: 'P2', type: 'no-label', screen, w, detail: `${unlabeled.length} campo(s) sem rótulo: ${unlabeled.slice(0, 4).map(label).join(', ')}` });
+  const nameless = all.filter(e => e.matches('button, a[href], [role=button]') && !(e.getAttribute('aria-label') || e.textContent.trim() || e.title || e.querySelector('img[alt]:not([alt=""]), svg[aria-label], title')));
+  if (nameless.length) out.push({ sev: 'P1', type: 'no-name', screen, w, detail: `${nameless.length} botão(ões) sem nome para leitor de tela: ${nameless.slice(0, 4).map(label).join(', ')}` });
+  const lowc = [];
+  all.forEach(e => {
+    if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim().length > 1)) return;
+    const s = W.getComputedStyle(e);
+    const bg = solidBg(W, e);
+    if (!bg) return;
+    const size = parseFloat(s.fontSize);
+    const large = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700);
+    const r = ratio(s.color, bg);
+    const op = Number(s.opacity);
+    if (op > 0.95 && r < (large ? 3 : 4.5)) lowc.push(`${label(e)} ${r.toFixed(2)}:1 “${e.textContent.trim().slice(0, 24)}”`);
+  });
+  if (lowc.length) out.push({ sev: 'P1', type: 'contrast', screen, w, detail: `${lowc.length} texto(s) abaixo de AA: ${lowc.slice(0, 3).join(' | ')}` });
+  const tiny = all.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim().length > 2) && parseFloat(W.getComputedStyle(e).fontSize) < 11);
+  if (tiny.length) out.push({ sev: 'P2', type: 'tiny-text', screen, w, detail: `${tiny.length} texto(s) com menos de 11px: ${[...new Set(tiny.slice(0, 4).map(label))].join(', ')}` });
+  const text = root.innerText || '';
+  const j = text.match(JARGON);
+  if (j) out.push({ sev: 'P2', type: 'jargon', screen, w, detail: `termo técnico na tela: “${j[0]}”` });
+  return out;
+}
+
+async function click(ctx, el, metrics) {
+  if (!el) return false;
+  el.click();
+  metrics.clicks += 1;
+  await wait(260);
+  return true;
+}
+
+export async function runCustomer(id, opts = {}) {
+  const [niche, , dev] = PERSONAS[id];
+  const [w, h] = opts.size || DEVICES[dev];
+  const t0 = performance.now();
+  const ctx = await frame(`/?vertical=${niche}&demo=0&h=${Date.now()}`, w, h);
+  const { W, D } = ctx;
+  const m = { clicks: 0, steps: {}, ms: 0 };
+  let F = [];
+  F.push(...inspect(ctx, D.body, 'vitrine', w));
+  W.localStorage.removeItem('vitrine_zap_order_history_v1');
+
+  // Busca
+  const items = (JSON.parse(W.localStorage.getItem('vitrine_zap_local_state_v8') || '{}').items || []).filter(i => !i.paused);
+  const target = items[1] || items[0];
+  const search = D.getElementById('search-input');
+  if (search && target && visible(W, search)) {
+    const word = target.name.split(/\s+/).find(x => x.length > 3) || target.name;
+    search.value = word; search.dispatchEvent(new W.Event('input', { bubbles: true }));
+    await wait(350);
+    const hits = [...D.querySelectorAll('#catalog-grid [data-open-id], #catalog-grid article, #catalog-grid .card')].filter(e => visible(W, e));
+    m.steps.search = hits.length;
+    if (!hits.length) F.push({ sev: 'P1', type: 'search', screen: 'busca', w, detail: `busca por “${word}” não mostra nenhum item` });
+    search.value = ''; search.dispatchEvent(new W.Event('input', { bubbles: true }));
+    await wait(250);
+  } else {
+    m.steps.search = 'sem busca visível';
+    // Catalogo demo tem 4-5 itens; loja real tem dezenas. Sem busca vira P1 a partir de 9 itens.
+    F.push({ sev: items.length > 8 ? 'P1' : 'P2', type: 'search', screen: 'busca', w, detail: `vitrine sem campo de busca (${items.length} itens)` });
+  }
+
+  // Produto
+  const card = [...D.querySelectorAll('[data-open-id]')].find(e => visible(W, e));
+  if (card) {
+    const clickable = card.querySelector('h3, h4, img, .card-title, [class*=name]') || card;
+    await click(ctx, clickable, m);
+    const modal = D.getElementById('item-modal');
+    const open = modal && !modal.classList.contains('hidden') && visible(W, modal);
+    m.steps.product = !!open;
+    if (open) {
+      F.push(...inspect(ctx, modal, 'produto', w));
+      const add = [...modal.querySelectorAll('button')].filter(b => visible(W, b)).find(b => /adicion|reserv|agend|sacola|carrinho|escolher|aprovar|confirmar|incluir/i.test(b.textContent));
+      if (!(await click(ctx, add, m))) F.push({ sev: 'P1', type: 'add', screen: 'produto', w, detail: 'sem botão claro para pôr na sacola' });
+      const close = D.getElementById('close-item-modal-btn');
+      if (!modal.classList.contains('hidden') && close && visible(W, close)) await click(ctx, close, m);
+    } else {
+      F.push({ sev: 'P2', type: 'product', screen: 'produto', w, detail: 'tocar no card não abre os detalhes do produto' });
+    }
+  }
+  // Garante 1 item na sacola mesmo sem PDP (botão rápido do card)
+  const cartCount = () => (D.getElementById('cart-badge-count')?.textContent || '') + (D.getElementById('mobile-cart-label')?.textContent || '');
+  if (!/[1-9]/.test(cartCount())) {
+    const quick = D.querySelector('.os-approve-btn') || [...D.querySelectorAll('#catalog-grid button, #vertical-context-slot button')].filter(b => visible(W, b)).find(b => /^\+|adicion|selecion|reserv|agend|aprovar/i.test(b.textContent.trim()));
+    await click(ctx, quick, m);
+  }
+  m.steps.cartCount = cartCount();
+
+  // Sacola + checkout
+  const openCart = [...D.querySelectorAll('#mobile-cart-bar, #mobile-cart-bar button, [data-open-cart], #open-cart-btn')].find(e => visible(W, e));
+  if (openCart) await click(ctx, openCart, m);
+  const aside = D.getElementById('cart-aside');
+  F.push(...inspect(ctx, aside, 'sacola', w));
+  const next = D.getElementById('wizard-next-btn');
+  if (next && visible(W, next)) await click(ctx, next, m);
+  F.push(...inspect(ctx, aside, 'checkout', w));
+  const name = D.getElementById('cust-name');
+  const phone = D.getElementById('cust-phone');
+  if (name) { name.value = 'Persona ' + id; m.clicks += 1; }
+  if (phone) { phone.value = '(15) 99123-4567'; m.clicks += 1; }
+  const send = D.getElementById('send-wa-btn');
+  if (!(send && visible(W, send))) F.push({ sev: 'P1', type: 'send', screen: 'checkout', w, detail: 'botão de enviar pelo WhatsApp não está visível no checkout' });
+  await click(ctx, send, m);
+  const wa = W.__opened.find(u => u.includes('wa.me'));
+  m.steps.whatsapp = !!wa;
+  if (!wa) {
+    const toast = D.querySelector('.toast-container')?.textContent.trim().slice(-80);
+    F.push({ sev: 'P0', type: 'order', screen: 'checkout', w, detail: `pedido não abre o WhatsApp (${toast || 'sem aviso'})` });
+  } else {
+    const msg = decodeURIComponent(wa.split('?text=')[1] || '');
+    m.msgLines = msg.split('\n').length;
+    if (!/R\$\s?\d/.test(msg)) F.push({ sev: 'P1', type: 'msg', screen: 'whatsapp', w, detail: 'mensagem sem valor em R$' });
+    if (/undefined|NaN|null/.test(msg)) F.push({ sev: 'P1', type: 'msg', screen: 'whatsapp', w, detail: 'mensagem com “undefined/NaN”' });
+    if (!/^\d{12,13}$/.test((wa.match(/wa\.me\/(\d+)/) || [])[1] || '')) F.push({ sev: 'P1', type: 'msg', screen: 'whatsapp', w, detail: 'número da loja inválido no link' });
+  }
+  // Pix
+  const gen = D.getElementById('gen-pix-btn');
+  if (gen && visible(W, gen)) {
+    await click(ctx, gen, m);
+    const code = D.getElementById('pix-code-output')?.value || D.getElementById('pix-code-output')?.textContent || '';
+    m.steps.pix = /^000201/.test(code.trim());
+    if (!m.steps.pix) F.push({ sev: 'P1', type: 'pix', screen: 'pix', w, detail: 'Pix copia e cola não foi gerado' });
+  } else m.steps.pix = 'sem botão Pix';
+  m.ms = Math.round(performance.now() - t0);
+  if (ctx.errors.length) F.push({ sev: 'P1', type: 'js-error', screen: 'geral', w, detail: ctx.errors.slice(0, 2).join(' | ') });
+  W.localStorage.removeItem('vitrine_zap_order_history_v1');
+  if (!opts.keep) ctx.f.remove();
+  return { id, niche, kind: 'cliente', w, metrics: m, findings: dedupe(F, id, niche) };
+}
+
+export async function runOwner(id, opts = {}) {
+  const [niche, , dev] = PERSONAS[id];
+  const [w, h] = opts.size || DEVICES[dev];
+  const t0 = performance.now();
+  const ctx = await frame(`/?vertical=${niche}&admin=1&h=${Date.now()}`, w, h);
+  const { W, D } = ctx;
+  const m = { clicks: 0, tasks: {} };
+  const F = [];
+  const admin = D.getElementById('business-admin');
+  if (!admin || admin.classList.contains('hidden')) {
+    F.push({ sev: 'P0', type: 'admin', screen: 'gestão', w, detail: 'Área do Negócio não abre' });
+  } else {
+    const ids = [...D.querySelectorAll('.biz-tab')].map(t => t.dataset.tab);
+    m.tabs = [...D.querySelectorAll('.biz-tab')].map(t => t.textContent.trim());
+    const tab = (id) => D.querySelector(`.biz-tab[data-tab="${id}"]`); // as abas sao recriadas a cada render
+    for (const id of ids) {
+      await click(ctx, tab(id), m);
+      await wait(60);
+      F.push(...inspect(ctx, D.getElementById('biz-admin-body'), 'gestão:' + id, w));
+      if (/undefined|NaN|\[object/.test(D.getElementById('biz-admin-body').textContent)) F.push({ sev: 'P1', type: 'badtext', screen: 'gestão:' + id, w, detail: 'texto quebrado (undefined/NaN)' });
+    }
+    m.clicks = 0;
+    // Tarefa: avançar status de um pedido
+    const c0 = m.clicks;
+    await click(ctx, D.getElementById('open-admin-btn') && tab('orders'), m);
+    const adv = [...D.querySelectorAll('#biz-admin-body [data-action="set-status"].btn-primary')].find(b => visible(W, b));
+    if (adv) { await click(ctx, adv, m); m.tasks.avancarPedido = m.clicks - c0; } else F.push({ sev: 'P1', type: 'task', screen: 'gestão:orders', w, detail: 'nenhuma ação para avançar pedido' });
+    await click(ctx, D.getElementById('close-admin-btn'), m);
+  }
+  // Tarefa: cadastrar produto no Estúdio
+  const c1 = m.clicks;
+  const studioBtn = D.getElementById('open-studio-btn');
+  await click(ctx, studioBtn, m);
+  const settingsPane = D.querySelector('.tab-pane[data-pane="settings"]');
+  if (settingsPane) F.push(...inspect(ctx, settingsPane, 'estúdio:marca', w));
+  await click(ctx, D.querySelector('.tab-btn[data-tab="catalog"]'), m);
+  const form = D.getElementById('add-item-form');
+  if (form && visible(W, form.closest('section, div') || form)) {
+    F.push(...inspect(ctx, D.querySelector('.tab-pane[data-pane="catalog"]') || form, 'estúdio:produtos', w));
+    const set = (sel, v) => { const e = D.getElementById(sel); if (e) { e.value = v; e.dispatchEvent(new W.Event('input', { bubbles: true })); m.clicks += 1; } };
+    set('item-name', 'Produto Teste ' + id); set('item-price', '19.90'); set('item-desc', 'Cadastro feito pela persona');
+    const cat = D.getElementById('item-category'); if (cat && !cat.value) set('item-category', 'Teste');
+    form.requestSubmit ? form.requestSubmit() : form.submit(); m.clicks += 1;
+    await wait(300);
+    const st = JSON.parse(W.localStorage.getItem('vitrine_zap_local_state_v8') || '{}');
+    m.tasks.cadastrarProduto = (st.items || []).some(i => String(i.name).includes('Produto Teste')) ? m.clicks - c1 : 'falhou';
+    if (m.tasks.cadastrarProduto === 'falhou') F.push({ sev: 'P1', type: 'task', screen: 'estúdio', w, detail: 'cadastro de produto não salvou' });
+  } else F.push({ sev: 'P1', type: 'task', screen: 'estúdio', w, detail: 'formulário de produto não encontrado' });
+  // Tarefa: mudar a cor da marca
+  await click(ctx, D.querySelector('.tab-btn[data-tab="settings"]'), m);
+  const color = D.getElementById('cfg-color');
+  if (color) {
+    const before = W.getComputedStyle(D.documentElement).getPropertyValue('--brand-primary').trim();
+    color.value = '#7A2E0E'; color.dispatchEvent(new W.Event('input', { bubbles: true })); color.dispatchEvent(new W.Event('change', { bubbles: true }));
+    const save = [...D.querySelectorAll('button[type=submit]')].find(b => /salvar marca/i.test(b.textContent));
+    await click(ctx, save, m);
+    const after = W.getComputedStyle(D.documentElement).getPropertyValue('--brand-primary').trim();
+    m.tasks.corDaMarca = before !== after ? 'ok' : 'sem efeito visível';
+    if (before === after) F.push({ sev: 'P2', type: 'task', screen: 'estúdio', w, detail: 'trocar a cor da marca não muda a vitrine' });
+  }
+  m.ms = Math.round(performance.now() - t0);
+  if (ctx.errors.length) F.push({ sev: 'P1', type: 'js-error', screen: 'geral', w, detail: ctx.errors.slice(0, 2).join(' | ') });
+  // limpa o que a persona mudou
+  W.localStorage.removeItem('vitrine_zap_local_state_v8');
+  W.localStorage.removeItem('vitrine_zap_admin_v1_' + niche);
+  if (!opts.keep) ctx.f.remove();
+  return { id, niche, kind: 'empreendedor', w, metrics: m, findings: dedupe(F, id, niche) };
+}
+
+function dedupe(F, id, niche) {
+  const seen = new Set();
+  return F.filter(f => { const k = f.type + f.screen + f.detail; if (seen.has(k)) return false; seen.add(k); return true; })
+    .map(f => ({ ...f, persona: id, niche }));
+}
+
+export const PENALTY = { P0: 4, P1: 2, P2: 0.75, P3: 0.25 };
+export function score(findings) {
+  return Math.max(0, Math.round((10 - findings.reduce((s, f) => s + PENALTY[f.sev], 0)) * 10) / 10);
+}
+
+export async function runAll(filter = () => true) {
+  const out = [];
+  for (const id of Object.keys(PERSONAS).filter(filter)) {
+    const r = PERSONAS[id][1] === 'E' ? await runOwner(id) : await runCustomer(id);
+    r.score = score(r.findings);
+    out.push(r);
+  }
+  return out;
+}
+
+// Gate de regressão: 7 nichos × larguras, vitrine e Gestão.
+export async function gate(widths = [320, 360, 390, 430, 1366, 1920]) {
+  const niches = ['lanchonete', 'padaria', 'petshop', 'oficina', 'barbearia', 'moda', 'floricultura'];
+  const res = {};
+  for (const w of widths) for (const n of niches) {
+    const ctx = await frame(`/?vertical=${n}&admin=1&g=${Date.now()}`, w, 800);
+    const { W, D } = ctx;
+    const issues = [];
+    for (const t of [...D.querySelectorAll('.biz-tab')]) {
+      t.click(); await wait(40);
+      const body = D.getElementById('biz-admin-body');
+      const vw = D.documentElement.clientWidth;
+      if ([...body.querySelectorAll('*')].some(e => { const r = e.getBoundingClientRect(); return r.width && r.right > vw + 1 && !e.closest('.biz-chips'); })) issues.push(t.dataset.tab + ':overflow');
+    }
+    D.getElementById('close-admin-btn')?.click(); await wait(200);
+    if (D.documentElement.scrollWidth > D.documentElement.clientWidth + 1) issues.push('vitrine:h-scroll');
+    if (ctx.errors.length) issues.push('js:' + ctx.errors[0]);
+    res[`${n}@${w}`] = issues.length ? issues : 'ok';
+    ctx.f.remove();
+  }
+  return res;
+}
+
+// Rodada completa em segundo plano: personas + gate + gravacao no receptor local (porta 4174).
+export async function save(rel, data) {
+  try { return (await fetch('http://127.0.0.1:4174/save?path=' + encodeURIComponent(rel), { method: 'POST', body: typeof data === 'string' ? data : JSON.stringify(data, null, 1) })).status; } catch (e) { return String(e); }
+}
+export function pack(a) {
+  return a.map(r => ({ id: r.id, niche: r.niche, kind: r.kind, w: r.w, score: r.score, m: { clicks: r.metrics.clicks, ms: r.metrics.ms, steps: r.metrics.steps, tasks: r.metrics.tasks }, f: r.findings.map(f => [f.sev, f.screen, f.type, f.detail]) }));
+}
+export function startRound(n, { personas = () => true, gateWidths = [320, 360, 390, 430, 1366, 1920], label = 'gate' } = {}) {
+  window.__round = { n, status: 'running', startedAt: Date.now() };
+  (async () => {
+    try {
+      const results = await runAll(personas);
+      window.__round.results = results;
+      const g = gateWidths.length ? await gate(gateWidths) : {};
+      window.__round.gate = g;
+      await save(`evidence/v19/r${n}/${label}.json`, { round: n, at: new Date().toISOString(), note: 'personas simuladas', results: pack(results), gate: g });
+      window.__round.status = 'done';
+    } catch (e) { window.__round.status = 'error: ' + e; }
+  })();
+  return 'started';
+}
+export function summary() {
+  const R = window.__round || {};
+  if (R.status !== 'done') return R.status || 'idle';
+  const gateFail = Object.entries(R.gate || {}).filter(([, v]) => v !== 'ok');
+  const sev = { P0: 0, P1: 0, P2: 0, P3: 0 };
+  R.results.forEach(r => r.findings.forEach(f => { sev[f.sev] += 1; }));
+  const byNiche = {};
+  R.results.forEach(r => { const k = r.niche; byNiche[k] = byNiche[k] || { C: [], E: [] }; byNiche[k][r.kind === 'cliente' ? 'C' : 'E'].push(r.score); });
+  const avg = (a) => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length * 10) / 10 : null;
+  return {
+    sev, gateFail,
+    niches: Object.fromEntries(Object.entries(byNiche).map(([k, v]) => [k, { cliente: avg(v.C), empreendedor: avg(v.E) }])),
+    findings: [...new Set(R.results.flatMap(r => r.findings.map(f => `${f.sev} ${f.niche} ${f.screen} ${f.type}: ${f.detail}`)))].sort(),
+  };
+}

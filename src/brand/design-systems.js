@@ -222,8 +222,33 @@
     return CATEGORY_DESIGN_SYSTEMS[key] || CATEGORY_DESIGN_SYSTEMS.lanchonete;
   }
 
+  // A cor do design system e so o ponto de partida: quando o lojista escolhe a propria cor no
+  // Estudio (customized), ela vence. Em temas escuros os tons de tinta/superficie continuam os do
+  // design system, que foram calibrados para fundo escuro.
+  function resolveBrandColors(ds, tokens, customized) {
+    const surf = (ds && ds.surfaces) || {};
+    const dark = ds && ds.colorScheme === 'dark';
+    if (customized) {
+      return {
+        primary: tokens.primary,
+        onPrimary: tokens.onPrimary,
+        inkAccent: dark ? (surf.inkAccentOverride || tokens.inkAccent) : tokens.inkAccent,
+        surfaceTint: dark ? (surf.surfaceTintOverride || tokens.surfaceTint) : tokens.surfaceTint,
+        borderTint: dark ? (surf.borderTintOverride || tokens.borderTint) : tokens.borderTint,
+      };
+    }
+    return {
+      primary: surf.primaryOverride || tokens.primary,
+      onPrimary: surf.onPrimaryOverride || tokens.onPrimary,
+      inkAccent: surf.inkAccentOverride || tokens.inkAccent,
+      surfaceTint: surf.surfaceTintOverride || tokens.surfaceTint,
+      borderTint: surf.borderTintOverride || tokens.borderTint,
+    };
+  }
+
   return {
     CATEGORY_DESIGN_SYSTEMS,
     getDesignSystemForCategory,
+    resolveBrandColors,
   };
 }));

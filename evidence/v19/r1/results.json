@@ -1,0 +1,1003 @@
+{
+ "round": 1,
+ "at": "2026-12-10T22:10:54.465Z",
+ "note": "personas simuladas",
+ "results": [
+  {
+   "id": "E-BAR",
+   "niche": "barbearia",
+   "kind": "empreendedor",
+   "w": 360,
+   "score": 5,
+   "m": {
+    "clicks": 12,
+    "ms": 5486,
+    "tasks": {
+     "avancarPedido": 2,
+     "cadastrarProduto": 7,
+     "corDaMarca": "sem efeito visível"
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "gestão:dashboard",
+     "tiny-text",
+     "7 texto(s) com menos de 11px: .biz-bar-label"
+    ],
+    [
+     "P2",
+     "estúdio:marca",
+     "small-target",
+     "1 alvo(s) < 44px: #cfg-color.color-input"
+    ],
+    [
+     "P1",
+     "estúdio:marca",
+     "ios-zoom",
+     "1 campo(s) com fonte < 16px dão zoom no iPhone: #cfg-color.color-input"
+    ],
+    [
+     "P2",
+     "estúdio:marca",
+     "jargon",
+     "termo técnico na tela: “hash”"
+    ],
+    [
+     "P2",
+     "estúdio",
+     "task",
+     "trocar a cor da marca não muda a vitrine"
+    ]
+   ]
+  },
+  {
+   "id": "E-FLO",
+   "niche": "floricultura",
+   "kind": "empreendedor",
+   "w": 360,
+   "score": 5,
+   "m": {
+    "clicks": 12,
+    "ms": 5504,
+    "tasks": {
+     "avancarPedido": 2,
+     "cadastrarProduto": 7,
+     "corDaMarca": "sem efeito visível"
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "gestão:dashboard",
+     "tiny-text",
+     "7 texto(s) com menos de 11px: .biz-bar-label"
+    ],
+    [
+     "P2",
+     "estúdio:marca",
+     "small-target",
+     "1 alvo(s) < 44px: #cfg-color.color-input"
+    ],
+    [
+     "P1",
+     "estúdio:marca",
+     "ios-zoom",
+     "1 campo(s) com fonte < 16px dão zoom no iPhone: #cfg-color.color-input"
+    ],
+    [
+     "P2",
+     "estúdio:marca",
+     "jargon",
+     "termo técnico na tela: “hash”"
+    ],
+    [
+     "P2",
+     "estúdio",
+     "task",
+     "trocar a cor da marca não muda a vitrine"
+    ]
+   ]
+  },
+  {
+   "id": "E-LAN",
+   "niche": "lanchonete",
+   "kind": "empreendedor",
+   "w": 390,
+   "score": 6.5,
+   "m": {
+    "clicks": 12,
+    "ms": 5351,
+    "tasks": {
+     "avancarPedido": 2,
+     "cadastrarProduto": 7,
+     "corDaMarca": "ok"
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "gestão:dashboard",
+     "tiny-text",
+     "7 texto(s) com menos de 11px: .biz-bar-label"
+    ],
+    [
+     "P1",
+     "estúdio:marca",
+     "ios-zoom",
+     "1 campo(s) com fonte < 16px dão zoom no iPhone: #cfg-color.color-input"
+    ],
+    [
+     "P2",
+     "estúdio:marca",
+     "jargon",
+     "termo técnico na tela: “hash”"
+    ]
+   ]
+  },
+  {
+   "id": "E-MOD",
+   "niche": "moda",
+   "kind": "empreendedor",
+   "w": 390,
+   "score": 5,
+   "m": {
+    "clicks": 12,
+    "ms": 5190,
+    "tasks": {
+     "avancarPedido": 2,
+     "cadastrarProduto": 7,
+     "corDaMarca": "sem efeito visível"
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "gestão:dashboard",
+     "tiny-text",
+     "7 texto(s) com menos de 11px: .biz-bar-label"
+    ],
+    [
+     "P2",
+     "gestão:stock",
+     "tiny-text",
+     "12 texto(s) com menos de 11px: .num-tabular"
+    ],
+    [
+     "P1",
+     "estúdio:marca",
+     "ios-zoom",
+     "1 campo(s) com fonte < 16px dão zoom no iPhone: #cfg-color.color-input"
+    ],
+    [
+     "P2",
+     "estúdio:marca",
+     "jargon",
+     "termo técnico na tela: “hash”"
+    ],
+    [
+     "P2",
+     "estúdio",
+     "task",
+     "trocar a cor da marca não muda a vitrine"
+    ]
+   ]
+  },
+  {
+   "id": "E-OFI",
+   "niche": "oficina",
+   "kind": "empreendedor",
+   "w": 1366,
+   "score": 7.8,
+   "m": {
+    "clicks": 12,
+    "ms": 5615,
+    "tasks": {
+     "avancarPedido": 2,
+     "cadastrarProduto": 7,
+     "corDaMarca": "sem efeito visível"
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "gestão:dashboard",
+     "tiny-text",
+     "7 texto(s) com menos de 11px: .biz-bar-label"
+    ],
+    [
+     "P2",
+     "estúdio:marca",
+     "jargon",
+     "termo técnico na tela: “hash”"
+    ],
+    [
+     "P2",
+     "estúdio",
+     "task",
+     "trocar a cor da marca não muda a vitrine"
+    ]
+   ]
+  },
+  {
+   "id": "E-PAD",
+   "niche": "padaria",
+   "kind": "empreendedor",
+   "w": 360,
+   "score": 6.5,
+   "m": {
+    "clicks": 12,
+    "ms": 5820,
+    "tasks": {
+     "avancarPedido": 2,
+     "cadastrarProduto": 7,
+     "corDaMarca": "ok"
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "gestão:dashboard",
+     "tiny-text",
+     "7 texto(s) com menos de 11px: .biz-bar-label"
+    ],
+    [
+     "P1",
+     "estúdio:marca",
+     "ios-zoom",
+     "1 campo(s) com fonte < 16px dão zoom no iPhone: #cfg-color.color-input"
+    ],
+    [
+     "P2",
+     "estúdio:marca",
+     "jargon",
+     "termo técnico na tela: “hash”"
+    ]
+   ]
+  },
+  {
+   "id": "E-PET",
+   "niche": "petshop",
+   "kind": "empreendedor",
+   "w": 390,
+   "score": 6.5,
+   "m": {
+    "clicks": 12,
+    "ms": 5432,
+    "tasks": {
+     "avancarPedido": 2,
+     "cadastrarProduto": 7,
+     "corDaMarca": "ok"
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "gestão:dashboard",
+     "tiny-text",
+     "7 texto(s) com menos de 11px: .biz-bar-label"
+    ],
+    [
+     "P1",
+     "estúdio:marca",
+     "ios-zoom",
+     "1 campo(s) com fonte < 16px dão zoom no iPhone: #cfg-color.color-input"
+    ],
+    [
+     "P2",
+     "estúdio:marca",
+     "jargon",
+     "termo técnico na tela: “hash”"
+    ]
+   ]
+  },
+  {
+   "id": "C-BAR-1",
+   "niche": "barbearia",
+   "kind": "cliente",
+   "w": 360,
+   "score": 6.5,
+   "m": {
+    "clicks": 7,
+    "ms": 2464,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sua Reserva",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P1",
+     "vitrine",
+     "ios-zoom",
+     "2 campo(s) com fonte < 16px dão zoom no iPhone: #barb-barber-select.barb-select, #barb-day-select.barb-select"
+    ],
+    [
+     "P2",
+     "vitrine",
+     "tiny-text",
+     "1 texto(s) com menos de 11px: .barb-demo-badge"
+    ],
+    [
+     "P2",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-BAR-2",
+   "niche": "barbearia",
+   "kind": "cliente",
+   "w": 390,
+   "score": 6.5,
+   "m": {
+    "clicks": 7,
+    "ms": 2540,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sua Reserva",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P1",
+     "vitrine",
+     "ios-zoom",
+     "2 campo(s) com fonte < 16px dão zoom no iPhone: #barb-barber-select.barb-select, #barb-day-select.barb-select"
+    ],
+    [
+     "P2",
+     "vitrine",
+     "tiny-text",
+     "1 texto(s) com menos de 11px: .barb-demo-badge"
+    ],
+    [
+     "P2",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-BAR-3",
+   "niche": "barbearia",
+   "kind": "cliente",
+   "w": 1366,
+   "score": 8.5,
+   "m": {
+    "clicks": 6,
+    "ms": 2201,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sua Reserva",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "vitrine",
+     "tiny-text",
+     "1 texto(s) com menos de 11px: .barb-demo-badge"
+    ],
+    [
+     "P2",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-FLO-1",
+   "niche": "floricultura",
+   "kind": "cliente",
+   "w": 390,
+   "score": 8.5,
+   "m": {
+    "clicks": 8,
+    "ms": 2744,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Cesta Floral",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "vitrine",
+     "tiny-text",
+     "4 texto(s) com menos de 11px: .flo-kicker"
+    ],
+    [
+     "P2",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-FLO-2",
+   "niche": "floricultura",
+   "kind": "cliente",
+   "w": 1366,
+   "score": 8.5,
+   "m": {
+    "clicks": 7,
+    "ms": 2474,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Cesta Floral",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "vitrine",
+     "tiny-text",
+     "4 texto(s) com menos de 11px: .flo-kicker"
+    ],
+    [
+     "P2",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-FLO-3",
+   "niche": "floricultura",
+   "kind": "cliente",
+   "w": 360,
+   "score": 8.5,
+   "m": {
+    "clicks": 8,
+    "ms": 2704,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Cesta Floral",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "vitrine",
+     "tiny-text",
+     "4 texto(s) com menos de 11px: .flo-kicker"
+    ],
+    [
+     "P2",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-LAN-1",
+   "niche": "lanchonete",
+   "kind": "cliente",
+   "w": 360,
+   "score": 8.5,
+   "m": {
+    "clicks": 8,
+    "ms": 2713,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sacola",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "vitrine",
+     "tiny-text",
+     "1 texto(s) com menos de 11px: .lanch-combo-eyebrow"
+    ],
+    [
+     "P2",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (5 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-LAN-2",
+   "niche": "lanchonete",
+   "kind": "cliente",
+   "w": 390,
+   "score": 8.5,
+   "m": {
+    "clicks": 8,
+    "ms": 2684,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sacola",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "vitrine",
+     "tiny-text",
+     "1 texto(s) com menos de 11px: .lanch-combo-eyebrow"
+    ],
+    [
+     "P2",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (5 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-LAN-3",
+   "niche": "lanchonete",
+   "kind": "cliente",
+   "w": 1366,
+   "score": 8.5,
+   "m": {
+    "clicks": 7,
+    "ms": 2564,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sacola",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "vitrine",
+     "tiny-text",
+     "1 texto(s) com menos de 11px: .lanch-combo-eyebrow"
+    ],
+    [
+     "P2",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (5 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-MOD-1",
+   "niche": "moda",
+   "kind": "cliente",
+   "w": 390,
+   "score": 9.3,
+   "m": {
+    "clicks": 8,
+    "ms": 2785,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sacola",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-MOD-2",
+   "niche": "moda",
+   "kind": "cliente",
+   "w": 1366,
+   "score": 9.3,
+   "m": {
+    "clicks": 7,
+    "ms": 2393,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sacola",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-MOD-3",
+   "niche": "moda",
+   "kind": "cliente",
+   "w": 360,
+   "score": 9.3,
+   "m": {
+    "clicks": 8,
+    "ms": 2679,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sacola",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-OFI-1",
+   "niche": "oficina",
+   "kind": "cliente",
+   "w": 360,
+   "score": 5.8,
+   "m": {
+    "clicks": 9,
+    "ms": 2932,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Pré-Orçamento Técnico",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "vitrine",
+     "tiny-text",
+     "8 texto(s) com menos de 11px: span, .active"
+    ],
+    [
+     "P2",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ],
+    [
+     "P2",
+     "produto",
+     "tiny-text",
+     "1 texto(s) com menos de 11px: .sev-badge"
+    ],
+    [
+     "P1",
+     "produto",
+     "add",
+     "sem botão claro para pôr na sacola"
+    ]
+   ]
+  },
+  {
+   "id": "C-OFI-2",
+   "niche": "oficina",
+   "kind": "cliente",
+   "w": 390,
+   "score": 5,
+   "m": {
+    "clicks": 9,
+    "ms": 2982,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Pré-Orçamento Técnico",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "vitrine",
+     "tiny-text",
+     "8 texto(s) com menos de 11px: span, .active"
+    ],
+    [
+     "P2",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ],
+    [
+     "P2",
+     "produto",
+     "tiny-text",
+     "1 texto(s) com menos de 11px: .sev-badge"
+    ],
+    [
+     "P1",
+     "produto",
+     "add",
+     "sem botão claro para pôr na sacola"
+    ],
+    [
+     "P2",
+     "sacola",
+     "small-target",
+     "2 alvo(s) < 44px: #clear-cart-btn.btn, #close-cart-drawer-btn.btn"
+    ]
+   ]
+  },
+  {
+   "id": "C-OFI-3",
+   "niche": "oficina",
+   "kind": "cliente",
+   "w": 1366,
+   "score": 5.8,
+   "m": {
+    "clicks": 8,
+    "ms": 2728,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Pré-Orçamento Técnico",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "vitrine",
+     "tiny-text",
+     "8 texto(s) com menos de 11px: span, .active"
+    ],
+    [
+     "P2",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ],
+    [
+     "P2",
+     "produto",
+     "tiny-text",
+     "1 texto(s) com menos de 11px: .sev-badge"
+    ],
+    [
+     "P1",
+     "produto",
+     "add",
+     "sem botão claro para pôr na sacola"
+    ]
+   ]
+  },
+  {
+   "id": "C-PAD-1",
+   "niche": "padaria",
+   "kind": "cliente",
+   "w": 390,
+   "score": 8.5,
+   "m": {
+    "clicks": 8,
+    "ms": 2693,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sua Encomenda",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "vitrine",
+     "tiny-text",
+     "4 texto(s) com menos de 11px: .pad-lousa-tag"
+    ],
+    [
+     "P2",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-PAD-2",
+   "niche": "padaria",
+   "kind": "cliente",
+   "w": 360,
+   "score": 8.5,
+   "m": {
+    "clicks": 8,
+    "ms": 2705,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sua Encomenda",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "vitrine",
+     "tiny-text",
+     "4 texto(s) com menos de 11px: .pad-lousa-tag"
+    ],
+    [
+     "P2",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-PAD-3",
+   "niche": "padaria",
+   "kind": "cliente",
+   "w": 360,
+   "score": 8.5,
+   "m": {
+    "clicks": 8,
+    "ms": 2685,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sua Encomenda",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "vitrine",
+     "tiny-text",
+     "4 texto(s) com menos de 11px: .pad-lousa-tag"
+    ],
+    [
+     "P2",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ]
+   ]
+  },
+  {
+   "id": "C-PET-1",
+   "niche": "petshop",
+   "kind": "cliente",
+   "w": 360,
+   "score": 8.5,
+   "m": {
+    "clicks": 8,
+    "ms": 2695,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sacola do Pet",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ],
+    [
+     "P2",
+     "checkout",
+     "jargon",
+     "termo técnico na tela: “API”"
+    ]
+   ]
+  },
+  {
+   "id": "C-PET-2",
+   "niche": "petshop",
+   "kind": "cliente",
+   "w": 390,
+   "score": 8.5,
+   "m": {
+    "clicks": 8,
+    "ms": 2690,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sacola do Pet",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ],
+    [
+     "P2",
+     "checkout",
+     "jargon",
+     "termo técnico na tela: “API”"
+    ]
+   ]
+  },
+  {
+   "id": "C-PET-3",
+   "niche": "petshop",
+   "kind": "cliente",
+   "w": 1366,
+   "score": 8.5,
+   "m": {
+    "clicks": 7,
+    "ms": 2415,
+    "steps": {
+     "search": "sem busca visível",
+     "product": true,
+     "cartCount": "1Ver Sacola do Pet",
+     "whatsapp": true,
+     "pix": true
+    }
+   },
+   "f": [
+    [
+     "P2",
+     "busca",
+     "search",
+     "vitrine sem campo de busca (4 itens)"
+    ],
+    [
+     "P2",
+     "checkout",
+     "jargon",
+     "termo técnico na tela: “API”"
+    ]
+   ]
+  }
+ ]
+}

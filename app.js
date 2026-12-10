@@ -30,7 +30,7 @@
     fetchDogBreedsCatalog,
     fetchUpcomingHolidaysBR,
   } = window.VitrineCategoryApis;
-  const { getDesignSystemForCategory } = window.VitrineDesignSystems;
+  const { getDesignSystemForCategory, resolveBrandColors } = window.VitrineDesignSystems;
   const { getItemSwatches, renderRichItemArt } = window.VitrineIllustrations || {
     getItemSwatches: () => [],
     renderRichItemArt: () => '',
@@ -808,7 +808,7 @@
       : (base + modalState.selectedExtras.reduce((s, e) => s + Number(e.price || 0), 0));
     const total = unit * modalState.qty;
     document.getElementById('modal-qty-val').textContent = String(modalState.qty);
-    const ctaPrefix = vKey === 'barbearia' ? 'Confirmar Horário' : (vKey === 'oficina' ? 'Incluir na OS' : 'Adicionar');
+    const ctaPrefix = vKey === 'barbearia' ? 'Confirmar Horário' : (vKey === 'oficina' ? 'Incluir no orçamento' : 'Adicionar');
     document.getElementById('modal-add-btn').textContent = `${ctaPrefix} • ${formatBrl(total)}`;
   }
 
@@ -1240,7 +1240,7 @@
       box.innerHTML = `
         <div class="domain-grid-2">
           <label class="field-label">Nome do Pet<input type="text" id="pet-name" class="text-input" value="${profile.petName || ''}" placeholder="Ex: Thor" /></label>
-          <label class="field-label">Raça (API Pet)
+          <label class="field-label">Raça
             <input type="text" id="pet-breed" list="dog-breeds-list" class="text-input" placeholder="Ex: Golden Retriever" />
             <datalist id="dog-breeds-list">${breeds.map(b => `<option value="${b.name}"></option>`).join('')}</datalist>
           </label>
@@ -1344,11 +1344,12 @@
     root.style.setProperty('--text-muted', surf.textMuted || '#334155');
     root.style.setProperty('--shadow-sm', surf.shadowCard || '0 1px 3px rgba(15, 23, 42, 0.06)');
 
-    root.style.setProperty('--brand-primary', surf.primaryOverride || tokens.semantics.primary);
-    root.style.setProperty('--brand-on-primary', surf.onPrimaryOverride || tokens.semantics.onPrimary);
-    root.style.setProperty('--brand-ink-accent', surf.inkAccentOverride || tokens.semantics.inkAccent);
-    root.style.setProperty('--brand-surface-tint', surf.surfaceTintOverride || tokens.semantics.surfaceTint);
-    root.style.setProperty('--brand-border-tint', surf.borderTintOverride || tokens.semantics.borderTint);
+    const brand = resolveBrandColors(ds, tokens.semantics, Boolean(state.colorCustomized));
+    root.style.setProperty('--brand-primary', brand.primary);
+    root.style.setProperty('--brand-on-primary', brand.onPrimary);
+    root.style.setProperty('--brand-ink-accent', brand.inkAccent);
+    root.style.setProperty('--brand-surface-tint', brand.surfaceTint);
+    root.style.setProperty('--brand-border-tint', brand.borderTint);
 
     root.style.setProperty('--font-heading', ds.fontHeading || tokens.vertical.fontHeading);
     root.style.setProperty('--font-body', ds.fontBody || tokens.vertical.fontBody);
@@ -1360,7 +1361,7 @@
 
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', surf.primaryOverride || tokens.semantics.primary);
+      themeMeta.setAttribute('content', brand.primary);
     }
 
     const wcagBadge = document.getElementById('wcag-badge');
@@ -1703,7 +1704,7 @@
           </div>
           <div class="auto-card-foot">
             <strong class="food-price mono">${formatBrl(item.price)}</strong>
-            ${renderItemStepperOrBtn(item, '+ Incluir na OS', false)}
+            ${renderItemStepperOrBtn(item, '+ Incluir no orçamento', false)}
           </div>
         </article>`;
       }
@@ -2696,7 +2697,9 @@
       state.freeDeliveryThreshold = Number(document.getElementById('cfg-free-threshold').value || 0);
       state.openHour = document.getElementById('cfg-open').value || '08:00';
       state.closeHour = document.getElementById('cfg-close').value || '22:00';
-      state.primaryColor = document.getElementById('cfg-color').value;
+      const pickedColor = document.getElementById('cfg-color').value;
+      if (pickedColor.toLowerCase() !== String(state.color?.seed || state.primaryColor || '').toLowerCase()) state.colorCustomized = true;
+      state.primaryColor = pickedColor;
 
       state.identity = {
         ...(state.identity || {}),

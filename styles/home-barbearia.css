@@ -85,7 +85,7 @@
   background: #141210;
   color: #F5EFE6;
   font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 0.9rem;
+  font-size: 16px; /* < 16px faz o iPhone dar zoom ao tocar */
   font-weight: 600;
 }
 .barb-next-line {

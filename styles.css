@@ -538,7 +538,7 @@ button, .btn, .pill-btn, .seg-btn, .pay-pill, .qty-btn, .pack-chip, .slot-chip, 
 .form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
 .file-input-pad { padding: 8px !important; }
 .color-picker-row { display: flex; align-items: center; gap: 8px; }
-.color-input { width: 56px; height: 44px; padding: 2px; border: 1px solid var(--hairline); border-radius: 6px; }
+.color-input { width: 56px; height: 44px; font-size: 16px; padding: 2px; border: 1px solid var(--hairline); border-radius: 6px; }
 .wcag-pill { font-size: 0.74rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: var(--brand-surface-tint); color: var(--brand-ink-accent); }
 .admin-items-list { display: flex; flex-direction: column; gap: 8px; }
 .admin-item-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 10px; border: 1px solid var(--hairline); border-radius: 8px; }
