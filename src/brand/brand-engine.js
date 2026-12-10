@@ -266,7 +266,7 @@
     const validColor = color && /^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(color) ? normalizeHex(color) : undefined;
     return {
       vertical: ALLOWED_VERTICALS.includes(p.get('v')) ? p.get('v') : undefined,
-      name: p.get('name') ? p.get('name').trim().slice(0, 60) : undefined,
+      name: p.get('name') ? p.get('name').replace(/[<>"`]/g, '').trim().slice(0, 60) : undefined,
       color: validColor,
       font: ALLOWED_TYPE_STACKS.includes(p.get('font')) ? p.get('font') : undefined,
       radius: ALLOWED_RADII.includes(p.get('radius')) ? p.get('radius') : undefined,

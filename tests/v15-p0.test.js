@@ -48,11 +48,11 @@ test('v15-p0 B04/B01/B15: manifest PWA completo com icones 192/512, carimbo de b
   }
 
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.match(html, /<meta name="build" content="v15/);
+  assert.match(html, /<meta name="build" content="v1[5-9]/);
   assert.match(html, /id="studio-build-stamp"/);
 
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /vitrine-zap-v15/);
+  assert.match(sw, /vitrine-zap-v1[5-9]/);
   assert.match(sw, /slot-picker\.js/);
   assert.match(sw, /verticals\/barbearia\.json/);
   assert.match(sw, /icon-192\.png/);

@@ -16,12 +16,15 @@
 
 ## 3. Stack
 - Stack detectada: **node-tests-only**
-- Pontos de entrada: _preencher (ex.: `src/app`, `main.py`)_
+- Pontos de entrada: `index.html` → `app.js` (vitrine); `src/admin/*` (Gestão, sob demanda); `sw.js` (PWA offline)
 
 ## 4. Decisões arquiteturais (ADR curtas)
 | Data | Decisão | Motivo | Alternativas descartadas |
 |---|---|---|---|
 | 2026-12-10 | Adotado Regression Guard (CI + pre-push + deploy padronizado) | Zero-regressão com agentes de IA | Confiar só em revisão manual |
+| 2026-12-10 | Dados de link compartilhado são não-confiáveis: `sanitizeUntrusted` na borda + `escapeHtml` na saída | DOM XSS real via `?loja=` (v17) | Reescrever todo render sem `innerHTML` (custo alto agora) |
+| 2026-12-10 | Área do Negócio por nicho em `src/admin/` (lógica pura + UI), carregada sob demanda | Gestão diferenciada sem pesar a vitrine do cliente | Reaproveitar o Estúdio (mistura marca com operação) |
+| 2026-12-10 | Pedido chega ao lojista por link `#pedido=` na mensagem do WhatsApp | Zero-API: pedido nasce no aparelho do cliente | Backend/sync (fere o escopo Zero-API) |
 
 ## 5. Fronteiras de confiança e segurança
 - Segredos apenas em variáveis de ambiente (`.env` nunca rastreado — bloqueado pelo `pre-push`).

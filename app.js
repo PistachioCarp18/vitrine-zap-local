@@ -56,7 +56,7 @@
     resolveActiveMechanics,
     loadMechanicsOnDemand,
   } = window.VitrineMechanicsRegistry;
-  const { createStore, decodeStoreConfig, parseBrandUrlParams, exportOrdersCsv } = window.VitrineStore;
+  const { createStore, decodeStoreConfig, parseBrandUrlParams, exportOrdersCsv, escapeHtml, encodeOrderImport, decodeOrderImport } = window.VitrineStore;
   const { NICHE_PRESETS } = window.VitrinePresets;
 
   window.VitrineMechanics = window.VitrineMechanics || {};
@@ -2054,12 +2054,51 @@
   function handleSendWhatsApp() {
     if (!validateOrder()) return;
     const payload = getCheckoutPayload();
-    const { url, totals } = buildWhatsAppOrderUrl(payload);
+    // 1a passada so para os totais; o pedido e gravado e vira link de importacao para o lojista.
+    const { totals } = buildWhatsAppOrderUrl(payload);
     store.saveLastCart(cart);
-    store.recordOrder({ customerName: payload.customerName, channel: 'WhatsApp', paymentMethod: payload.paymentMethod, itemCount: totals.itemCount, total: totals.total });
+    const record = store.recordOrder(buildOrderRecord(payload, totals, 'WhatsApp'));
+    const adminImportUrl = `${window.location.origin}${window.location.pathname}?admin=1#pedido=${encodeOrderImport(record)}`;
+    const { url } = buildWhatsAppOrderUrl({ ...payload, adminImportUrl });
     renderStudioPanel();
     window.open(url, '_blank', 'noopener');
     showToast('Aberto no WhatsApp!');
+  }
+
+  function currentStoreId() {
+    return state.vertical || state.id || 'lanchonete';
+  }
+
+  // v17: pedido salvo com os dados que a Area Admin de cada nicho precisa (fila, agenda, OS, entregas).
+  function buildOrderRecord(payload, totals, channel) {
+    return {
+      storeId: currentStoreId(),
+      status: 'novo',
+      customerName: payload.customerName,
+      customerPhone: payload.customerPhone,
+      channel,
+      paymentMethod: payload.paymentMethod,
+      deliveryMode: payload.deliveryMode,
+      address: payload.address,
+      itemCount: totals.itemCount,
+      total: totals.total,
+      items: (payload.items || []).slice(0, 30).map(i => ({
+        id: i.id, name: i.name, category: i.category, qty: Number(i.qty || 1),
+        variant: i.selectedVariant || '', pack: i.selectedPack || '', note: i.itemNote || '',
+        price: getItemUnitPrice(i),
+      })),
+      scheduleDate: payload.scheduleDate,
+      scheduleWindow: payload.scheduleWindow,
+      cakeMessage: payload.cakeMessage,
+      payDeposit50: Boolean(payload.payDeposit50),
+      petName: payload.petName,
+      petSize: payload.petSize,
+      petRemindDays: payload.petRemindDays,
+      vehicleModel: payload.vehicleModel,
+      vehiclePlate: payload.vehiclePlate,
+      vehicleSymptom: payload.vehicleSymptom,
+      notes: payload.notes,
+    };
   }
 
   function handleGeneratePix() {
@@ -2136,7 +2175,7 @@
 
   function renderStudioPanel() {
     const today = toLocalIsoDate(new Date());
-    const summary = store.getDailySummary(today);
+    const summary = store.getDailySummary(today, { storeId: currentStoreId() });
     document.getElementById('stat-today-count').textContent = String(summary.count);
     document.getElementById('stat-today-total').textContent = formatBrl(summary.totalRevenue);
     document.getElementById('stat-today-avg').textContent = formatBrl(summary.avgTicket);
@@ -2221,11 +2260,11 @@
     });
 
     const histEl = document.getElementById('order-history-list');
-    const history = store.loadHistory();
+    const history = store.loadHistory({ storeId: currentStoreId() });
     histEl.innerHTML = history.length
       ? history.slice(0, 20).map(o => `
         <div class="admin-item-row">
-          <div><strong>${o.customerName}</strong> <span class="cart-row-sub">(${o.channel} • ${o.paymentMethod || 'Pix'})</span></div>
+          <div><strong>${escapeHtml(o.customerName)}</strong> <span class="cart-row-sub">(${escapeHtml(o.channel)} • ${escapeHtml(o.paymentMethod || 'Pix')})</span></div>
           <strong class="mono">${formatBrl(o.total)}</strong>
         </div>`).join('')
       : '<div class="cart-empty">Nenhum pedido registrado ainda.</div>';
@@ -2335,6 +2374,7 @@
     initOpenApisBackground();
 
     window.addEventListener('popstate', () => {
+      if (adminUI) adminUI.close();
       closeFipeEstimatorModal();
       closeSizeGuideModal();
       closeItemModal();
@@ -2344,7 +2384,9 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      if (!document.getElementById('size-guide-modal').classList.contains('hidden')) {
+      if (adminUI && adminUI.isOpen()) {
+        adminUI.close();
+      } else if (!document.getElementById('size-guide-modal').classList.contains('hidden')) {
         closeSizeGuideModal();
       } else if (!document.getElementById('fipe-estimator-modal').classList.contains('hidden')) {
         closeFipeEstimatorModal();
@@ -2647,7 +2689,7 @@
     });
 
     document.getElementById('export-csv-btn').addEventListener('click', () => {
-      const csv = exportOrdersCsv(store.loadHistory());
+      const csv = exportOrdersCsv(store.loadHistory({ storeId: currentStoreId() }));
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
       a.download = `pedidos-${state.id || 'vitrinezap'}.csv`;
@@ -2685,6 +2727,56 @@
     });
   }
 
+  // v18: Area do Negocio (gestao por nicho) — logica em src/admin/admin-core.js, UI em src/admin/admin-ui.js.
+  // Carregado sob demanda: o cliente final nunca baixa o JS/CSS da gestao (performance/LCP).
+  let adminUI = null;
+  let adminLoading = null;
+
+  function loadAsset(tag, attrs) {
+    return new Promise((resolve, reject) => {
+      const node = document.createElement(tag);
+      Object.assign(node, attrs);
+      node.onload = resolve;
+      node.onerror = () => reject(new Error(`Falha ao carregar ${attrs.src || attrs.href}`));
+      document.head.appendChild(node);
+    });
+  }
+
+  function ensureAdminUI() {
+    if (adminUI) return Promise.resolve(adminUI);
+    if (!adminLoading) {
+      adminLoading = Promise.all([
+        loadAsset('link', { rel: 'stylesheet', href: './styles/admin.css' }),
+        loadAsset('script', { src: './src/admin/admin-core.js' }).then(() => loadAsset('script', { src: './src/admin/admin-ui.js' })),
+      ]).then(() => {
+        adminUI = window.VitrineAdminUI.create({
+          store,
+          getState: () => state,
+          setItems: (items) => { state.items = items; store.saveState(state); renderAll(); },
+          formatBrl,
+          escapeHtml,
+          showToast,
+          isDemo: () => isDemoModeActive(),
+        });
+        adminUI.bind();
+        return adminUI;
+      }).catch((err) => {
+        adminLoading = null;
+        showToast('Não foi possível abrir a Gestão. Verifique a conexão.');
+        throw err;
+      });
+    }
+    return adminLoading;
+  }
+
+  async function openBusinessAdmin(tab) {
+    try { await ensureAdminUI(); } catch { return; }
+    closeStudioModal();
+    closeCartDrawer();
+    adminUI.open(tab);
+    pushOverlayHistory('admin');
+  }
+
   async function bootstrap() {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -2696,8 +2788,26 @@
     initSwitcher();
     bindEvents();
     renderAll();
-    if (new URLSearchParams(window.location.search).get('studio') === '1') {
+    document.getElementById('open-admin-btn').addEventListener('click', () => openBusinessAdmin());
+    document.getElementById('studio-open-admin-btn').addEventListener('click', () => openBusinessAdmin());
+    // v18: lojista tocou em "registrar na Gestao" no WhatsApp -> importa o pedido neste aparelho.
+    if (window.location.hash.startsWith('#pedido=')) {
+      const imported = decodeOrderImport(window.location.hash.slice('#pedido='.length));
+      try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch { /* ignore */ }
+      if (imported) {
+        const res = store.importOrder(imported);
+        showToast(res.created ? `Pedido ${imported.id} registrado na Gestão` : `Pedido ${imported.id} já estava registrado`);
+        openBusinessAdmin('orders');
+        return;
+      }
+      showToast('Link de pedido inválido.');
+    }
+    const bootParams = new URLSearchParams(window.location.search);
+    if (bootParams.get('studio') === '1') {
       openStudioModal();
+    }
+    if (bootParams.get('admin') === '1' || window.location.hash === '#admin') {
+      openBusinessAdmin(bootParams.get('aba') || undefined);
     }
   }
 

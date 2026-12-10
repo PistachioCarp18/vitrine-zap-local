@@ -1,9 +1,18 @@
-const CACHE_NAME = 'vitrine-zap-v15';
+const CACHE_NAME = 'vitrine-zap-v18';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './styles/admin.css',
   './app.js',
+  './src/store.js',
+  './src/presets.js',
+  './src/qrcode.js',
+  './src/brand/design-systems.js',
+  './src/brand/brand-engine.js',
+  './src/mechanics/registry.js',
+  './src/admin/admin-core.js',
+  './src/admin/admin-ui.js',
   './src/home/loader.js',
   './src/integrations.js',
   './src/geo-apis.js',

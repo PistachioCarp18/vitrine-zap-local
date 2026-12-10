@@ -270,6 +270,7 @@
     vehicleModel = '',
     vehiclePlate = '',
     vehicleSymptom = '',
+    adminImportUrl = '',
   }) {
     const targetPhone = normalizeBrPhone(storeWhatsapp);
     if (!targetPhone) throw new Error('WhatsApp da loja invalido.');
@@ -366,6 +367,8 @@
     }
     if (isServiceQuote) lines.push('*Validade deste pre-orcamento:* 7 dias');
     if (notes) lines.push(`*Observacoes:* ${notes}`);
+    // v18: Zero-API — o lojista toca no link e o pedido entra na Gestao do Negocio do celular dele.
+    if (adminImportUrl) lines.push('', `_Lojista: registrar na Gestão_ ${adminImportUrl}`);
 
     const text = lines.join('\n');
     return {

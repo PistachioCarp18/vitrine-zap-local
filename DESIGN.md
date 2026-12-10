@@ -30,3 +30,10 @@ Cada nicho aplica seu arquétipo completo (raios, bordas, fundos, fontes, sombra
 - **Dock Contextual (`#mobile-cart-bar`):** superfície neutra discreta quando vazia (`data-empty="true"`) para não competir com os CTAs do catálogo, transicionando para cor primária viva + micro-pulso `badge-bump` quando há itens (`data-empty="false"`), com respiro inferior de `102px` (zero sobreposição do rodapé).
 - **Craft Floor & Tipografia (`impeccable`):** preços com `font-variant-numeric: tabular-nums` na fonte da própria categoria (`.num-tabular`), reservando `--font-mono` apenas para códigos/placas/Pix; eliminação de bordas unilaterais (`border-left`) em caixas arredondadas na Oficina em favor de bordas semânticas integrais + pílulas de severidade; ícones 100% vetoriais SVG.
 - **Acessibilidade & Superfícies do Navegador (`modern-web-guidance`):** Skip Link (`#catalog-section`), `autocomplete` WCAG 1.3.5 no Checkout, fechamento via `Escape` com restauração de foco ao gatilho, `:focus-visible` de alto contraste, `::selection` e `caret-color` tematizados pela marca.
+
+## 5. Área do Negócio (v18)
+- Painel em tela cheia (`.biz-admin`), herdando `--canvas`, `--surface-card`, `--brand-*` de cada arquétipo; desktop centraliza em 1180px.
+- Superfícies de status (alerta/perigo/ok) são sempre claras com texto `#101828` fixo, para manter contraste AA também nos temas escuros (barbearia).
+- Abas com `role="tab"` e navegação por setas/Home/End; Escape fecha e devolve o foco ao gatilho; re-render preserva o foco no controle seguinte.
+- Gráfico de 7 dias em barras CSS com alternativa textual (`sr-only`); dia sem venda não desenha barra.
+- Detalhes por nicho em `docs/v18/relatorio-v17-v18.md`.
