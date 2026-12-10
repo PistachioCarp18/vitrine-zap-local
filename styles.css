@@ -983,3 +983,8 @@ button, .btn, .pill-btn, .seg-btn, .pay-pill, .qty-btn, .pack-chip, .slot-chip, 
 /* v19 r3: nome do item como botao (teclado/leitor de tela) sem mudar o visual de nenhuma home */
 .card-open-btn { all: unset; display: inline; cursor: pointer; font: inherit; color: inherit; text-align: inherit; letter-spacing: inherit; text-transform: inherit; }
 .card-open-btn:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 3px; border-radius: 4px; }
+
+/* v19 r4: erro junto do campo (não depende só do toast) */
+.field-error { margin: 4px 0 0; color: var(--text-primary); font-size: 0.8125rem; font-weight: 600; line-height: 1.35; }
+.field-error::before { content: "⚠ "; color: #D92D20; }
+.text-input[aria-invalid="true"], input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: #D92D20 !important; box-shadow: 0 0 0 1px #D92D20; }

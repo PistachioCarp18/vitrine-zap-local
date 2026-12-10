@@ -393,6 +393,8 @@ export function startRound(n, { personas = () => true, gateWidths = [320, 360, 3
       for (const niche of ['lanchonete', 'padaria', 'petshop', 'oficina', 'barbearia', 'moda', 'floricultura']) {
         const x = await xssProbe(niche);
         g[`xss:${niche}`] = x.length ? x[0].detail : 'ok';
+        const st = await errorStates(niche);
+        g[`estados:${niche}`] = st.filter(f => f.sev !== 'P3').length ? st.map(f => f.detail).join(' | ') : 'ok';
       }
       window.__round.gate = g;
       await save(`evidence/v19/r${n}/${label}.json`, { round: n, at: new Date().toISOString(), note: 'personas simuladas', results: pack(results), gate: g });
@@ -452,4 +454,60 @@ export async function xssProbe(niche, w = 390) {
   W.localStorage.removeItem('vitrine_zap_local_state_v8'); W.localStorage.removeItem('vitrine_zap_order_history_v1');
   ctx.f.remove();
   return out;
+}
+
+// Estados de erro e vazio, como o cliente encontra: busca sem resultado, sacola vazia, enviar sem nome, CEP inválido.
+export async function errorStates(niche, w = 360) {
+  const F = [];
+  const ctx = await frame(`/?vertical=${niche}&demo=0&e=${Date.now()}`, w, 800);
+  const { W, D } = ctx;
+  const type = (el, v) => { if (!el) return; el.value = v; el.dispatchEvent(new W.Event('input', { bubbles: true })); el.dispatchEvent(new W.Event('change', { bubbles: true })); };
+  const toastText = () => [...D.querySelectorAll('.toast, .toast-container > *')].map(t => t.textContent.trim()).join(' | ');
+  // 1. busca sem resultado (mesmo com a barra escondida, o filtro é o mesmo)
+  type(D.getElementById('search-input'), 'zzzxxqq');
+  await wait(250);
+  const grid = D.getElementById('catalog-grid');
+  const msg = grid && grid.textContent.trim();
+  if (!msg) F.push({ sev: 'P2', type: 'empty', screen: 'busca', w, detail: 'busca sem resultado deixa a vitrine em branco, sem mensagem' });
+  else if (JARGON.test(msg)) F.push({ sev: 'P2', type: 'jargon', screen: 'busca', w, detail: `mensagem de busca vazia com jargão: ${msg.slice(0, 60)}` });
+  type(D.getElementById('search-input'), ''); await wait(250);
+  // 2. sacola vazia
+  D.getElementById('mobile-cart-bar')?.click(); await wait(300);
+  const aside = D.getElementById('cart-aside');
+  const asideTxt = aside ? aside.textContent : '';
+  if (!/vazia|nada|nenhum|escolha|adicione/i.test(asideTxt)) F.push({ sev: 'P2', type: 'empty', screen: 'sacola', w, detail: 'sacola vazia sem orientação do que fazer' });
+  D.getElementById('close-cart-drawer-btn')?.click(); await wait(250);
+  // 3. enviar sem nome
+  const card = D.querySelector('[data-open-id]');
+  (card.querySelector('.card-open-btn') || card).click(); await wait(300);
+  D.getElementById('item-modal')?.getAnimations?.().forEach(a => a.finish());
+  const add = D.getElementById('modal-add-btn') || [...D.querySelectorAll('#item-modal button')].find(b => /adicion|reserv|agend|sacola|escolher|aprovar|confirmar|incluir/i.test(b.textContent));
+  add?.click(); await wait(300);
+  if (!D.getElementById('item-modal').classList.contains('hidden')) D.getElementById('close-item-modal-btn')?.click();
+  await wait(200);
+  D.getElementById('mobile-cart-bar')?.click(); await wait(300);
+  D.getElementById('wizard-next-btn')?.click(); await wait(300);
+  type(D.getElementById('cust-name'), '');
+  const before = W.__waOpened = 0;
+  const origOpen = W.open; W.open = () => { W.__waOpened += 1; return null; };
+  D.getElementById('send-wa-btn')?.click(); await wait(400);
+  const name = D.getElementById('cust-name');
+  const t = toastText();
+  if (W.__waOpened > before) F.push({ sev: 'P1', type: 'validation', screen: 'checkout', w, detail: 'pedido enviado sem o nome do cliente' });
+  if (!t && D.activeElement !== name) F.push({ sev: 'P2', type: 'validation', screen: 'checkout', w, detail: 'sem aviso ao tentar enviar sem nome' });
+  if (name && name.getAttribute('aria-invalid') !== 'true') F.push({ sev: 'P2', type: 'a11y-error', screen: 'checkout', w, detail: 'campo com erro não é marcado (aria-invalid) — leitor de tela não sabe qual campo corrigir' });
+  // 4. CEP inválido (sem rede: só checa formato e mensagem)
+  const cep = D.getElementById('cust-cep');
+  if (cep && visible(W, cep)) {
+    type(cep, '123');
+    const btn = D.getElementById('cep-lookup-btn') || [...D.querySelectorAll('#cart-aside button')].find(b => /cep|buscar/i.test(b.textContent));
+    btn?.click(); await wait(600);
+    const t2 = toastText() + ' ' + (D.getElementById('cep-status')?.textContent || '');
+    if (!/cep|8 d[ií]gitos|inv[aá]lid/i.test(t2)) F.push({ sev: 'P3', type: 'validation', screen: 'checkout', w, detail: 'CEP incompleto sem mensagem clara' });
+    if (JARGON.test(t2)) F.push({ sev: 'P2', type: 'jargon', screen: 'checkout', w, detail: `mensagem de CEP com jargão: ${t2.slice(0, 80)}` });
+  }
+  W.open = origOpen;
+  W.localStorage.removeItem('vitrine_zap_order_history_v1');
+  ctx.f.remove();
+  return F.map(f => ({ ...f, niche, persona: 'estados' }));
 }

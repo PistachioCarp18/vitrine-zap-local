@@ -2098,11 +2098,35 @@
     };
   }
 
+  // v19 r4: o erro fica junto do campo (visível e anunciado pelo leitor de tela) e some quando a pessoa corrige.
+  function markFieldError(id, message) {
+    const field = document.getElementById(id);
+    if (!field) return;
+    const errId = `${id}-error`;
+    let err = document.getElementById(errId);
+    if (!err) {
+      err = document.createElement('p');
+      err.id = errId;
+      err.className = 'field-error';
+      err.setAttribute('role', 'alert');
+      (field.closest('label') || field).insertAdjacentElement('afterend', err);
+    }
+    err.textContent = message;
+    field.setAttribute('aria-invalid', 'true');
+    field.setAttribute('aria-describedby', errId);
+    field.addEventListener('input', () => {
+      field.removeAttribute('aria-invalid');
+      field.removeAttribute('aria-describedby');
+      err.remove();
+    }, { once: true });
+    field.focus();
+  }
+
   function validateOrder() {
     const { activeItems } = getTotalsWithPromos();
-    if (!activeItems.length) { showToast('Selecione/aprove pelo menos 1 item.'); return false; }
+    if (!activeItems.length) { showToast('Escolha pelo menos 1 item antes de enviar.'); return false; }
     const custName = document.getElementById('cust-name').value.trim();
-    if (!custName) { showToast('Informe seu nome.'); document.getElementById('cust-name').focus(); return false; }
+    if (!custName) { markFieldError('cust-name', 'Escreva seu nome para a loja saber de quem é o pedido.'); return false; }
     persistCustomerProfile();
     return true;
   }

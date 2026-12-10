@@ -92,3 +92,16 @@ test('R3 P2 (E-MOD): números do estoque por grade com pelo menos 11px', () => {
 test('R3 P2 (E-BAR, E-FLO em Android 360): seletor de cor não encolhe abaixo de 44px', () => {
   assert.match(read('styles.css'), /\.color-input \{[^}]*flex: 0 0 auto;[^}]*min-width: 56px/);
 });
+
+test('R4 P2 (C-MOD-2, C-PET-3 leitor de tela; C-*): erro de checkout fica no campo, não só no aviso que some', () => {
+  const app = read('app.js');
+  const fn = app.slice(app.indexOf('function markFieldError'), app.indexOf('function markFieldError') + 900);
+  assert.match(fn, /setAttribute\('aria-invalid', 'true'\)/);
+  assert.match(fn, /setAttribute\('aria-describedby'/);
+  assert.match(fn, /addEventListener\('input'/);
+  assert.match(app, /markFieldError\('cust-name', 'Escreva seu nome para a loja saber de quem é o pedido\.'\)/);
+  assert.doesNotMatch(app, /Selecione\/aprove/);
+  const css = read('styles.css');
+  assert.match(css, /\.field-error \{/);
+  assert.match(css, /\[aria-invalid="true"\]/);
+});
