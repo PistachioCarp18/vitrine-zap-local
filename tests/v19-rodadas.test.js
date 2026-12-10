@@ -195,3 +195,7 @@ test('R9 P2 (C-OFI-3/C-PET-3 leitor de tela): botões "+ Incluir" dizem qual ite
   assert.ok(btns.length > 0);
   btns.forEach(b => assert.match(b, /aria-label="/, b.slice(0, 80)));
 });
+
+test('R11 P2 (E-*, dados reais): nome de produto sem espaço quebra em vez de sair da tela', () => {
+  assert.match(read('styles.css'), /h1, h2, h3, h4, p, li, td, strong, \.card-open-btn, \.cart-row-name \{ overflow-wrap: anywhere; \}/);
+});

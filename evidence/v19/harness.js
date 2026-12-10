@@ -402,6 +402,8 @@ export function startRound(n, { personas = () => true, gateWidths = [320, 360, 3
       }
       for (const niche of ['lanchonete', 'padaria', 'petshop', 'oficina', 'barbearia', 'moda', 'floricultura']) {
         g[`janela:${niche}`] = await dialogCheck(niche);
+        const wc = (await worstCase(niche)).filter(f => f.sev !== 'P3');
+        g[`extremos:${niche}`] = wc.length ? wc.map(f => `${f.screen}: ${f.detail}`).join(' | ') : 'ok';
         g[`gestão-modal:${niche}`] = await adminDialogCheck(niche);
         const sr = [...(await srCheck(niche)), ...(await srCheck(niche, 390, 'gestão'))].filter(f => f.sev !== 'P3');
         g[`leitor:${niche}`] = sr.length ? sr.map(f => `${f.screen}: ${f.detail}`).join(' | ') : 'ok';
