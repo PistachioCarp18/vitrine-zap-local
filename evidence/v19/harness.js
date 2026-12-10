@@ -402,6 +402,7 @@ export function startRound(n, { personas = () => true, gateWidths = [320, 360, 3
       }
       for (const niche of ['lanchonete', 'padaria', 'petshop', 'oficina', 'barbearia', 'moda', 'floricultura']) {
         g[`janela:${niche}`] = await dialogCheck(niche);
+        g[`gestão-modal:${niche}`] = await adminDialogCheck(niche);
         const sr = [...(await srCheck(niche)), ...(await srCheck(niche, 390, 'gestão'))].filter(f => f.sev !== 'P3');
         g[`leitor:${niche}`] = sr.length ? sr.map(f => `${f.screen}: ${f.detail}`).join(' | ') : 'ok';
       }
@@ -715,4 +716,108 @@ export async function dialogCheck(niche, w = 1366) {
   if (!D.activeElement || D.activeElement.textContent.trim() !== name) bad.push('foco não volta ao item');
   ctx.f.remove();
   return bad.length ? bad.join('; ') : 'ok';
+}
+
+// Gestão aberta: página por trás inerte; Esc fecha e devolve o foco ao botão que abriu.
+export async function adminDialogCheck(niche, w = 1366) {
+  const ctx = await frame(`/?vertical=${niche}&demo=0&ad=${Date.now()}`, w, 768);
+  const { W, D } = ctx;
+  const bad = [];
+  const btn = D.getElementById('open-admin-btn');
+  btn.focus(); btn.click();
+  const adm = D.getElementById('business-admin');
+  await until(() => adm && !adm.classList.contains('hidden'), 3000);
+  await wait(200);
+  const leaks = [...D.body.children].filter(n => !n.contains(adm) && n.id !== 'toast-container' && n.tagName !== 'SCRIPT' && !n.inert && n.querySelector('button, a[href], input, select, textarea'));
+  if (leaks.length) bad.push(`Tab escapa para: ${leaks.map(n => n.id || n.className).slice(0, 3).join(', ')}`);
+  D.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await until(() => adm.classList.contains('hidden'), 1500);
+  if (D.querySelector('[data-biz-inert]')) bad.push('página ficou inerte depois de fechar');
+  if (D.activeElement !== btn) bad.push('foco não volta ao botão da Gestão');
+  ctx.f.remove();
+  return bad.length ? bad.join('; ') : 'ok';
+}
+
+// Dados extremos: o que o lojista real cadastra. Nome enorme sem espaço, emoji, preço alto, descrição longa,
+// loja com nome gigante, 0 itens e 200 itens. Mede rolagem horizontal, texto cortado sem reticências e tempo.
+export async function worstCase(niche, w = 360) {
+  const F = [];
+  const key = 'vitrine_zap_local_state_v8';
+  const ctx0 = await frame(`/?vertical=${niche}&demo=0&wc0=${Date.now()}`, w, 800);
+  const base = JSON.parse(ctx0.W.localStorage.getItem(key));
+  ctx0.f.remove();
+  const item0 = base.items[0];
+  const evil = [
+    { ...item0, id: 'wc-1', name: 'Supercalifragilisticexpialidocious_SemEspaçoNenhumNoNomeDoProduto', price: 99999.99 },
+    { ...item0, id: 'wc-2', name: '🍔🔥 Combo Família Gigante com Batata, Refri 2L e Sobremesa da Casa 🎉', description: 'Lorem '.repeat(80) },
+    { ...item0, id: 'wc-3', name: 'Ç', price: 0.01, category: 'Categoria com um nome realmente comprido demais' },
+  ];
+  const scenarios = [
+    ['nome e itens extremos', { ...base, storeName: 'Empório e Lanchonete do Seu Zé da Esquina — Desde 1987 — Delivery', identity: { ...(base.identity || {}), name: 'Empório e Lanchonete do Seu Zé da Esquina — Desde 1987 — Delivery' }, items: [...evil, ...base.items] }],
+    ['loja sem itens', { ...base, items: [] }],
+    ['200 itens', { ...base, items: Array.from({ length: 200 }, (_, i) => ({ ...item0, id: 'big-' + i, name: `${item0.name} ${i + 1}`, price: 10 + i })) }],
+  ];
+  for (const [label, st] of scenarios) {
+    localStorage.setItem(key, JSON.stringify(st));
+    const t0 = performance.now();
+    const ctx = await frame(`/?demo=0&wc=${Date.now()}`, w, 800);
+    const { W, D } = ctx;
+    const ms = Math.round(performance.now() - t0);
+    const vw = D.documentElement.clientWidth;
+    if (D.documentElement.scrollWidth > vw + 1) F.push({ sev: 'P1', type: 'overflow', screen: label, w, detail: `rolagem horizontal (${D.documentElement.scrollWidth}px)` });
+    const wide = [...D.querySelectorAll('h1, h2, h3, h4, .card-open-btn, [class*=price], [class*=name], [class*=title]')]
+      .filter(e => visible(W, e)).filter(e => { const r = e.getBoundingClientRect(); return r.right > vw + 1 && !e.closest('[class*=scroll], [class*=rail], [class*=chips], [class*=carousel], .category-bar'); });
+    if (wide.length) F.push({ sev: 'P2', type: 'overflow', screen: label, w, detail: `${wide.length} texto(s) saindo da tela: ${wide.slice(0, 2).map(e => e.textContent.trim().slice(0, 25)).join(' | ')}` });
+    if (label === 'loja sem itens') {
+      const g = D.getElementById('catalog-grid');
+      if (!g || !g.textContent.trim()) F.push({ sev: 'P2', type: 'empty', screen: label, w, detail: 'vitrine vazia sem mensagem' });
+      if (/undefined|NaN|null/.test(D.body.innerText)) F.push({ sev: 'P1', type: 'badtext', screen: label, w, detail: 'undefined/NaN na loja vazia' });
+    }
+    if (label === '200 itens' && ms > 4000) F.push({ sev: 'P2', type: 'perf', screen: label, w, detail: `vitrine com 200 itens levou ${ms}ms` });
+    if (/undefined|NaN|\[object/.test(D.body.innerText)) F.push({ sev: 'P1', type: 'badtext', screen: label, w, detail: 'texto quebrado' });
+    ctx.f.remove();
+  }
+  localStorage.removeItem(key);
+  return F.map(f => ({ ...f, niche, persona: 'dados extremos' }));
+}
+
+// Link da loja (#brand=): o cliente que abre o link num aparelho limpo tem de falar com o lojista certo.
+// O link não leva a chave Pix (decisão da auditoria P2); então o Pix nunca pode sair com a chave da demonstração.
+export async function brandLinkCheck(niche = 'padaria') {
+  const key = 'vitrine_zap_local_state_v8';
+  const owner = await frame(`/?vertical=${niche}&demo=0&own=${Date.now()}`, 390, 844);
+  let { W, D } = owner;
+  const type = (el, v) => { el.value = v; el.dispatchEvent(new W.Event('input', { bubbles: true })); };
+  D.getElementById('open-studio-btn').click(); await wait(300);
+  type(D.getElementById('cfg-whatsapp'), '15981112222'); type(D.getElementById('cfg-pix'), 'dono@lojareal.com.br');
+  [...D.querySelectorAll('button[type=submit]')].find(b => /salvar marca/i.test(b.textContent)).click(); await wait(400);
+  let link = '';
+  try { Object.defineProperty(W.navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { link = String(t); } } }); } catch { /* sem clipboard */ }
+  const copyBtn = D.getElementById('copy-store-link-btn');
+  copyBtn?.click(); await wait(300);
+  owner.f.remove();
+  Object.keys(localStorage).filter(k => k.startsWith('vitrine_zap')).forEach(k => localStorage.removeItem(k));
+  if (!link) return 'link da loja não encontrado no Estúdio';
+  const u = new URL(link);
+  const cust = await frame(`/${u.search || '?'}&c=${Date.now()}${u.hash}`, 390, 844);
+  W = cust.W; D = cust.D;
+  const c = D.querySelector('.card-open-btn'); c.click(); await wait(300);
+  D.getElementById('item-modal')?.getAnimations?.().forEach(a => a.finish());
+  D.getElementById('modal-add-btn').click(); await wait(300);
+  if (!D.getElementById('item-modal').classList.contains('hidden')) D.getElementById('close-item-modal-btn').click();
+  D.getElementById('mobile-cart-bar').click(); await wait(300);
+  D.getElementById('wizard-next-btn')?.click(); await wait(300);
+  D.getElementById('cust-name').value = 'Cliente do link';
+  let url = ''; W.open = (x) => { url = String(x); return null; };
+  D.getElementById('send-wa-btn').click(); await wait(300);
+  const pixBtn = D.getElementById('gen-pix-btn');
+  const pixVisible = W.getComputedStyle(pixBtn).display !== 'none';
+  let pix = '';
+  if (pixVisible) { pixBtn.click(); await wait(300); pix = D.getElementById('pix-code-output').value; }
+  cust.f.remove();
+  Object.keys(localStorage).filter(k => k.startsWith('vitrine_zap')).forEach(k => localStorage.removeItem(k));
+  const bad = [];
+  if (!/wa\.me\/5515981112222\b/.test(url)) bad.push(`pedido do link foi para ${(url.match(/wa\.me\/(\d+)/) || [])[1]}`);
+  if (pix && !pix.includes('dono@lojareal.com.br')) bad.push(`Pix do cliente sai com outra chave (${(pix.match(/0114([^]{0,40}?)5204/) || [])[1] || 'demo'})`);
+  return bad.length ? bad.join('; ') : `ok (Pix ${pixVisible ? 'com a chave do lojista' : 'escondido: combinar no WhatsApp'})`;
 }

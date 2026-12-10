@@ -503,6 +503,19 @@
 
     function isOpen() { return !el('business-admin').classList.contains('hidden'); }
 
+    // v19 r10: com a Gestão aberta o resto da página fica inerte (o Tab não escapa para a vitrine escondida).
+    function setPageInert(on) {
+      [...document.body.children].forEach((node) => {
+        if (node.contains(el('business-admin')) || node.id === 'toast-container' || node.tagName === 'SCRIPT') return;
+        if (on) {
+          if (!node.inert) { node.inert = true; node.dataset.bizInert = '1'; }
+        } else if (node.dataset.bizInert) {
+          node.inert = false;
+          delete node.dataset.bizInert;
+        }
+      });
+    }
+
     function open(tab) {
       const active = document.activeElement;
       const insideAdmin = active && el('business-admin').contains(active);
@@ -513,6 +526,7 @@
       render();
       el('business-admin').classList.remove('hidden');
       document.body.classList.add('admin-lock');
+      setPageInert(true);
       requestAnimationFrame(() => { const t = el(`biz-tab-${activeTab}`); if (t) t.focus({ preventScroll: true }); });
       clearInterval(refreshTimer);
       // Atualiza tempos de espera da fila sem recarregar a pagina.
@@ -526,6 +540,7 @@
       if (!isOpen()) return;
       el('business-admin').classList.add('hidden');
       document.body.classList.remove('admin-lock');
+      setPageInert(false);
       clearInterval(refreshTimer);
       const t = lastTrigger && document.contains(lastTrigger) ? lastTrigger : el('open-admin-btn');
       lastTrigger = null;
