@@ -121,7 +121,7 @@
         </div>
         <div class="barb-row-cta">
           <strong class="barb-price">${ctx.formatBrl(item.price)}</strong>
-          <button type="button" class="btn btn-primary btn-sm add-btn" data-id="${item.id}">Reservar</button>
+          <button type="button" class="btn btn-primary btn-sm add-btn" data-id="${item.id}" aria-label="Reservar: ${esc(item.name)}">Reservar</button>
         </div>
       </article>
     `).join('');

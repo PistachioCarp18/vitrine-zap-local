@@ -579,7 +579,7 @@ button, .btn, .pill-btn, .seg-btn, .pay-pill, .qty-btn, .pack-chip, .slot-chip, 
 
 /* Sticky Thumb-Zone Dock (Contextual Empty vs Active State) */
 .mobile-cart-bar {
-  position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom));
+  position: fixed; left: calc(10px + env(safe-area-inset-left)); right: calc(10px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom));
   z-index: 50; min-height: 52px; padding: 0 16px; border: 1.5px solid transparent; border-radius: var(--radius-md);
   background: var(--brand-primary); color: var(--brand-on-primary); font-family: inherit;
   font-size: 0.92rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center;
@@ -995,3 +995,6 @@ button, .btn, .pill-btn, .seg-btn, .pay-pill, .qty-btn, .pack-chip, .slot-chip, 
 .toast-has-action { display: flex; align-items: center; gap: 12px; pointer-events: auto; }
 .toast-action { all: unset; cursor: pointer; min-height: 44px; min-width: 44px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; color: #FFB020; text-decoration: underline; text-underline-offset: 3px; }
 .toast-action:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; border-radius: 4px; }
+
+/* v19 r8: iPhone deitado com viewport-fit=cover — conteúdo fora da área do notch */
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }

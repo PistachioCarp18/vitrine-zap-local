@@ -156,3 +156,42 @@ test('R7 P1 (E-LAN, E-PAD uma mão no celular): remover produto tem "Desfazer" e
 test('R7 P2 (E-PAD, E-BAR): Estúdio sem "WebP"/"offline" no rótulo da foto', () => {
   assert.doesNotMatch(read('index.html'), /WebP|320x320 offline/);
 });
+
+test('R8 P2 (C-*-iPhone/Android): teclado certo em cada campo e recuo do notch com o celular deitado', () => {
+  const html = read('index.html');
+  const tag = (id) => (html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`)) || [''])[0];
+  assert.match(tag('cust-change'), /inputmode="decimal"/);
+  assert.match(tag('coupon-input'), /autocapitalize="characters"/);
+  assert.match(tag('coupon-input'), /spellcheck="false"/);
+  assert.match(tag('coupon-input'), /autocomplete="off"/);
+  ['cust-name', 'cust-phone', 'cust-cep', 'cust-address'].forEach(id => assert.match(tag(id), /enterkeyhint="next"/, id));
+  assert.match(tag('cfg-pix'), /spellcheck="false"/);
+  assert.match(tag('cfg-whatsapp'), /autocomplete="tel"/);
+  const css = read('styles.css');
+  assert.match(css, /padding-left: env\(safe-area-inset-left\)/);
+  assert.match(css, /padding-right: env\(safe-area-inset-right\)/);
+  assert.match(css, /left: calc\(10px \+ env\(safe-area-inset-left\)\); right: calc\(10px \+ env\(safe-area-inset-right\)\)/);
+});
+
+test('R9 P1 (C-OFI-3 só teclado, C-MOD-2 leitor de tela, PC): janela do produto prende o foco e devolve ao card', () => {
+  const app = read('app.js');
+  const open = app.slice(app.indexOf('function rememberFocusAndMoveTo'), app.indexOf('function restoreRememberedFocus'));
+  assert.match(open, /\.closest\('\[aria-modal="true"\], \[role="dialog"\]'\)/);
+  assert.match(open, /setBackgroundInert\(dialog, true\)/);
+  assert.match(open, /focusFirstVisible\(/);
+  const close = app.slice(app.indexOf('function restoreRememberedFocus'), app.indexOf('function restoreRememberedFocus') + 1200);
+  assert.match(close, /dialogStack\.pop\(\)/);
+  assert.match(close, /data-open-id/);
+  const inert = app.slice(app.indexOf('function setBackgroundInert'), app.indexOf('function setBackgroundInert') + 900);
+  assert.match(inert, /\.inert = true/);
+  assert.match(inert, /-backdrop/);
+  assert.match(inert, /toast-container/);
+  assert.match(read('index.html'), /id="merchant-studio-modal"[^>]*aria-modal="true"/);
+});
+
+test('R9 P2 (C-OFI-3/C-PET-3 leitor de tela): botões "+ Incluir" dizem qual item', () => {
+  const app = read('app.js') + fs.readdirSync(path.join(ROOT, 'src/home')).map(f => read('src/home/' + f)).join('\n');
+  const btns = [...app.matchAll(/<button[^>]*class="[^"]*(os-approve-btn|quick-add-btn|add-btn)[^"]*"[^>]*>/g)].map(m => m[0]);
+  assert.ok(btns.length > 0);
+  btns.forEach(b => assert.match(b, /aria-label="/, b.slice(0, 80)));
+});

@@ -104,8 +104,8 @@
         </div>
         <div class="ofi-service-side">
           <strong class="ofi-price">${ctx.formatBrl(item.price)}</strong>
-          <button type="button" class="btn ${inCart ? 'btn-primary' : 'btn-secondary'} btn-sm os-approve-btn" role="switch" aria-checked="${inCart ? 'true' : 'false'}" data-approve-id="${item.id}">
-            ${inCart ? '✓ Na OS' : '+ Incluir'}
+          <button type="button" class="btn ${inCart ? 'btn-primary' : 'btn-secondary'} btn-sm os-approve-btn" role="switch" aria-checked="${inCart ? 'true' : 'false'}" data-approve-id="${item.id}" aria-label="${inCart ? 'No orçamento' : 'Incluir'}: ${esc(item.name)}">
+            ${inCart ? '✓ No orçamento' : '+ Incluir'}
           </button>
         </div>
       </article>`;

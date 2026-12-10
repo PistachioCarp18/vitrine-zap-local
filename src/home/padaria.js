@@ -82,7 +82,7 @@
         </div>
         <div class="pad-lousa-cta">
           <strong class="pad-price">${ctx.formatBrl(item.price)}</strong>
-          <button type="button" class="btn btn-primary btn-sm add-btn" data-id="${item.id}">${mode === 'encomenda' ? 'Agendar' : '+'}</button>
+          <button type="button" class="btn btn-primary btn-sm add-btn" data-id="${item.id}" aria-label="${mode === 'encomenda' ? 'Agendar' : 'Adicionar'}: ${esc(item.name)}">${mode === 'encomenda' ? 'Agendar' : '+'}</button>
         </div>
       </article>
     `).join('');

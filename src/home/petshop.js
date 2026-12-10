@@ -96,7 +96,7 @@
         </div>
         <div class="pet-club-action">
           <strong class="pet-price">${ctx.formatBrl(dispPrice)}</strong>
-          <button type="button" class="btn btn-primary btn-sm add-btn" data-id="${item.id}">+ Selecionar</button>
+          <button type="button" class="btn btn-primary btn-sm add-btn" data-id="${item.id}" aria-label="Selecionar: ${esc(item.name)}">+ Selecionar</button>
         </div>
       </article>`;
     }).join('');

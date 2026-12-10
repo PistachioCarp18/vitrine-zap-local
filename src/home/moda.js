@@ -74,7 +74,7 @@
           <h3>${esc(item.name)}</h3>
           <strong class="moda-price">${ctx.formatBrl(item.price)}</strong>
         </div>
-        <button type="button" class="moda-look-cta add-btn" data-id="${item.id}">${activeSize !== 'Todos' && hasMySize ? `Adicionar (${activeSize})` : 'Adicionar'}</button>
+        <button type="button" class="moda-look-cta add-btn" data-id="${item.id}" aria-label="Adicionar: ${esc(item.name)}">${activeSize !== 'Todos' && hasMySize ? `Adicionar (${activeSize})` : 'Adicionar'}</button>
       </article>`;
     }).join('');
   }

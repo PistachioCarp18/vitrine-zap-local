@@ -270,20 +270,78 @@
     try { window.history.pushState({ overlay: tag }, ''); } catch { /* ignore */ }
   }
 
+  // v19 r9: janelas modais de verdade para teclado e leitor de tela.
+  // Ao abrir: o resto da página fica `inert` (o Tab não escapa) e o foco vai para o primeiro controle visível
+  // (no PC o "x" some e o botão é "← Fechar"). Ao fechar: devolve o foco a quem abriu, mesmo que a vitrine
+  // tenha sido redesenhada (procura o card pelo data-open-id). Pilha para janela dentro de janela.
+  const dialogStack = [];
+  // Quem abriu a janela: o clique (ou Enter) é registrado antes de qualquer redesenho tirar o foco do botão.
+  let lastActivatedEl = null;
+  document.addEventListener('click', (e) => {
+    const el = e.target && e.target.closest ? e.target.closest('button, a[href], [role="button"], [data-open-id]') : null;
+    if (el) lastActivatedEl = el;
+  }, true);
+
+  function setBackgroundInert(dialog, on) {
+    [...document.body.children].forEach((node) => {
+      if (node === dialog || node.contains(dialog) || node.tagName === 'SCRIPT') return;
+      if (node.id === 'toast-container' || /-backdrop$/.test(node.id || '')) return;
+      if (on) {
+        if (!node.inert) { node.inert = true; node.dataset.vzInert = '1'; }
+      } else if (node.dataset.vzInert) {
+        node.inert = false;
+        delete node.dataset.vzInert;
+      }
+    });
+  }
+
+  function focusFirstVisible(container, preferred) {
+    const isVisible = (e) => e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+    const list = [preferred, ...container.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')];
+    const target = list.find(e => isVisible(e) && !e.disabled);
+    if (target) { try { target.focus({ preventScroll: true }); } catch { target.focus(); } }
+    return target;
+  }
+
   function rememberFocusAndMoveTo(targetSelector) {
-    if (document.activeElement && document.activeElement !== document.body) {
-      lastFocusedTrigger = document.activeElement;
-    }
+    const trigger = document.activeElement && document.activeElement !== document.body ? document.activeElement : lastActivatedEl;
+    lastFocusedTrigger = trigger;
     const el = document.querySelector(targetSelector);
+    const dialog = el ? el.closest('[aria-modal="true"], [role="dialog"]') : null;
+    if (dialog) {
+      const card = trigger && trigger.closest ? trigger.closest('[data-open-id]') : null;
+      // Reabrir a mesma janela (ex.: outro produto sugerido dentro dela) não empilha de novo.
+      if (!dialogStack.length || dialogStack[dialogStack.length - 1].dialog !== dialog) {
+        dialogStack.push({ dialog, trigger, openId: card ? card.dataset.openId : '' });
+      }
+      setBackgroundInert(dialog, true);
+      if (!focusFirstVisible(dialog, el)) requestAnimationFrame(() => focusFirstVisible(dialog, el));
+      return;
+    }
     if (el && typeof el.focus === 'function') {
       requestAnimationFrame(() => { try { el.focus({ preventScroll: true }); } catch { el.focus(); } });
     }
   }
 
   function restoreRememberedFocus() {
-    if (lastFocusedTrigger && typeof lastFocusedTrigger.focus === 'function' && document.contains(lastFocusedTrigger)) {
-      const target = lastFocusedTrigger;
-      lastFocusedTrigger = null;
+    let target = lastFocusedTrigger;
+    let openId = '';
+    if (dialogStack.length) {
+      const top = dialogStack.pop();
+      setBackgroundInert(top.dialog, false);
+      // Descarta janelas que já não estão abertas (nunca deixar a página travada em inert).
+      const isOpen = (d) => !d.classList.contains('hidden') && !d.hidden;
+      while (dialogStack.length && !isOpen(dialogStack[dialogStack.length - 1].dialog)) dialogStack.pop();
+      if (dialogStack.length) setBackgroundInert(dialogStack[dialogStack.length - 1].dialog, true);
+      target = top.trigger;
+      openId = top.openId;
+    }
+    lastFocusedTrigger = null;
+    if ((!target || !document.contains(target)) && openId) {
+      const card = document.querySelector(`[data-open-id="${CSS.escape(openId)}"]`);
+      target = card && (card.querySelector('.card-open-btn') || card.querySelector('button, [href]'));
+    }
+    if (target && typeof target.focus === 'function' && document.contains(target)) {
       requestAnimationFrame(() => { try { target.focus({ preventScroll: true }); } catch { target.focus(); } });
     }
   }
@@ -1116,7 +1174,7 @@
                   <div class="rail-mini-name">${it.name}</div>
                   <div class="rail-mini-price mono">${formatBrl(it.price)}</div>
                 </div>
-                <button type="button" class="mini-add-btn rail-add-btn" data-id="${it.id}" aria-label="Pedir ${it.name}">+</button>
+                <button type="button" class="mini-add-btn rail-add-btn" data-id="${it.id}" aria-label="Pedir ${escapeHtml(it.name)}">+</button>
               </div>`).join('')}
             </div>
           </div>
@@ -1534,8 +1592,8 @@
         <button type="button" class="card-inc-btn" data-id="${item.id}" aria-label="Adicionar 1 ${item.name}">+</button>
       </div>`;
     }
-    if (isMini) return `<button type="button" class="mini-add-btn add-btn" data-id="${item.id}" aria-label="Adicionar ${item.name}">+</button>`;
-    return `<button type="button" class="btn btn-primary btn-sm add-btn" data-id="${item.id}">${customLabel}</button>`;
+    if (isMini) return `<button type="button" class="mini-add-btn add-btn" data-id="${item.id}" aria-label="Adicionar ${escapeHtml(item.name)}">+</button>`;
+    return `<button type="button" class="btn btn-primary btn-sm add-btn" data-id="${item.id}" aria-label="${escapeHtml(customLabel)}: ${escapeHtml(item.name)}">${customLabel}</button>`;
   }
 
   function renderCatalog() {
@@ -1646,7 +1704,7 @@
               ${sizes.map(sz => `<button type="button" role="radio" aria-checked="${sz === currSize ? 'true' : 'false'}" class="size-chip ${sz === currSize ? 'active' : ''}" data-item="${item.id}" data-size="${sz}">${sz}</button>`).join('')}
             </div>
             <strong class="bakery-price mono">${formatBrl(item.price)}</strong>
-            <button type="button" class="bakery-cta add-btn" data-id="${item.id}">Adicionar (${currSize})</button>
+            <button type="button" class="bakery-cta add-btn" data-id="${item.id}" aria-label="Adicionar (${escapeHtml(currSize)}): ${escapeHtml(item.name)}">Adicionar (${currSize})</button>
           </div>
         </article>`;
       }
@@ -1658,7 +1716,7 @@
             ${item.yieldLabel ? `<span class="bakery-yield">${item.yieldLabel}</span>` : ''}
             <h3>${item.name}</h3>
             <span class="bakery-price mono">${formatBrl(item.price)}</span>
-            <button type="button" class="bakery-cta add-btn" data-id="${item.id}">${(state.vocab && state.vocab.addBtn) || 'Encomendar'}</button>
+            <button type="button" class="bakery-cta add-btn" data-id="${item.id}" aria-label="${escapeHtml((state.vocab && state.vocab.addBtn) || 'Encomendar')}: ${escapeHtml(item.name)}">${(state.vocab && state.vocab.addBtn) || 'Encomendar'}</button>
           </div>
         </article>`;
       }
@@ -2027,14 +2085,14 @@
       const packHtml = c.selectedPack ? `<div class="cart-row-sub">Opção: ${c.selectedPack}</div>` : '';
       const varHtml = c.selectedVariant ? `<div class="cart-row-sub">${c.selectedVariant}</div>` : '';
       const extrasNames = Array.isArray(c.selectedExtras) && c.selectedExtras.length
-        ? `<div class="cart-row-sub">+ ${c.selectedExtras.map(e => e.name).join(', ')}</div>` : '';
+        ? `<div class="cart-row-sub">+ ${c.selectedExtras.map(e => escapeHtml(e.name)).join(', ')}</div>` : '';
       const osApproved = osApprovedMap[c.cartKey] !== false;
       const rightControl = isOsApproval
-        ? `<button type="button" class="os-approve-btn" role="switch" aria-checked="${osApproved ? 'true' : 'false'}" data-key="${c.cartKey}">${osApproved ? 'Aprovado' : 'Adiado'}</button>`
+        ? `<button type="button" class="os-approve-btn" role="switch" aria-checked="${osApproved ? 'true' : 'false'}" data-key="${c.cartKey}" aria-label="${osApproved ? 'Aprovado' : 'Adiado'}: ${escapeHtml(c.name)}">${osApproved ? 'Aprovado' : 'Adiado'}</button>`
         : `<div class="qty-controls">
-            <button type="button" class="qty-btn dec" data-key="${c.cartKey}" aria-label="Diminuir ${c.name}">-</button>
+            <button type="button" class="qty-btn dec" data-key="${c.cartKey}" aria-label="Diminuir ${escapeHtml(c.name)}">-</button>
             <strong class="mono">${c.qty}</strong>
-            <button type="button" class="qty-btn inc" data-key="${c.cartKey}" aria-label="Aumentar ${c.name}">+</button>
+            <button type="button" class="qty-btn inc" data-key="${c.cartKey}" aria-label="Aumentar ${escapeHtml(c.name)}">+</button>
           </div>`;
       return `
         <div class="cart-row">

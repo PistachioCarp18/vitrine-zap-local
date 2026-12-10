@@ -70,7 +70,7 @@
           </div>
           <div class="flo-foot">
             <strong class="flo-price">${ctx.formatBrl(item.price)}</strong>
-            <button type="button" class="btn btn-primary btn-xs add-btn" data-id="${item.id}">${isHero ? 'Presentear' : '+'}</button>
+            <button type="button" class="btn btn-primary btn-xs add-btn" data-id="${item.id}" aria-label="${isHero ? 'Presentear' : 'Adicionar'}: ${esc(item.name)}">${isHero ? 'Presentear' : '+'}</button>
           </div>
         </div>
       </article>`;

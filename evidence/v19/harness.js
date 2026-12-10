@@ -382,7 +382,7 @@ export async function save(rel, data) {
 export function pack(a) {
   return a.map(r => ({ id: r.id, niche: r.niche, kind: r.kind, w: r.w, score: r.score, m: { clicks: r.metrics.clicks, ms: r.metrics.ms, steps: r.metrics.steps, tasks: r.metrics.tasks }, f: r.findings.map(f => [f.sev, f.screen, f.type, f.detail]) }));
 }
-export function startRound(n, { personas = () => true, gateWidths = [320, 360, 390, 430, 1366, 1920], label = 'gate' } = {}) {
+export function startRound(n, { personas = () => true, gateWidths = [320, 360, 390, 430, 844, 1366, 1920], label = 'gate' } = {}) {
   window.__round = { n, status: 'running', startedAt: Date.now() }; GAPS = null;
   (async () => {
     try {
@@ -399,6 +399,11 @@ export function startRound(n, { personas = () => true, gateWidths = [320, 360, 3
       for (const niche of ['lanchonete', 'padaria', 'petshop', 'oficina', 'barbearia', 'moda', 'floricultura']) {
         const L = await linkCheck(niche);
         g[`links:${niche}`] = L.filter(f => f.sev !== 'P3').length ? L.map(f => f.detail).join(' | ') : 'ok';
+      }
+      for (const niche of ['lanchonete', 'padaria', 'petshop', 'oficina', 'barbearia', 'moda', 'floricultura']) {
+        g[`janela:${niche}`] = await dialogCheck(niche);
+        const sr = [...(await srCheck(niche)), ...(await srCheck(niche, 390, 'gestão'))].filter(f => f.sev !== 'P3');
+        g[`leitor:${niche}`] = sr.length ? sr.map(f => `${f.screen}: ${f.detail}`).join(' | ') : 'ok';
       }
       g.contato = await contactCheck('padaria');
       g.desfazer = await undoCheck('padaria');
@@ -648,4 +653,66 @@ export async function undoCheck(niche = 'padaria') {
   W.localStorage.removeItem('vitrine_zap_local_state_v8');
   ctx.f.remove();
   return ok ? 'ok' : 'remover produto sem desfazer';
+}
+
+// Leitor de tela: o que o NVDA/TalkBack anunciaria. Nome acessível de botões/links/campos, h1, landmarks, alt.
+function accName(W, D, el) {
+  const lb = el.getAttribute('aria-labelledby');
+  if (lb) return lb.split(/\s+/).map(id => D.getElementById(id)?.textContent || '').join(' ').trim();
+  if (el.getAttribute('aria-label')) return el.getAttribute('aria-label').trim();
+  if (el.matches('input, select, textarea')) {
+    if (el.id) { const l = D.querySelector(`label[for="${el.id}"]`); if (l) return l.textContent.trim(); }
+    const wrap = el.closest('label'); if (wrap) return wrap.textContent.trim();
+    if (el.title) return el.title;
+    return '';
+  }
+  const t = (el.innerText || el.textContent || '').trim();
+  if (t) return t;
+  const img = el.querySelector('img[alt]'); if (img) return img.alt.trim();
+  return el.title || '';
+}
+export async function srCheck(niche, w = 390, scope = 'vitrine') {
+  const F = [];
+  const ctx = await frame(`/?vertical=${niche}&demo=0&s=${Date.now()}${scope === 'gestão' ? '&admin=1' : ''}`, w, 844);
+  const { W, D } = ctx;
+  if (scope === 'gestão') { D.getElementById('open-admin-btn')?.click(); await wait(900); }
+  const root = scope === 'gestão' ? (D.getElementById('biz-admin') || D.querySelector('.biz-admin') || D.body) : D.body;
+  const vis = (e) => visible(W, e) && !e.closest('[aria-hidden="true"], .hidden, [hidden]');
+  const noName = [...root.querySelectorAll('button, a[href], [role=button], [role=tab], [role=switch], [role=radio]')].filter(vis).filter(e => !accName(W, D, e));
+  if (noName.length) F.push({ sev: 'P1', type: 'sr-name', screen: scope, w, detail: `${noName.length} controle(s) sem nome falado: ${noName.slice(0, 3).map(e => e.id || e.className).join(', ')}` });
+  const fields = [...root.querySelectorAll('input:not([type=hidden]), select, textarea')].filter(vis).filter(e => !accName(W, D, e) && !(e.placeholder && e.type === 'search'));
+  if (fields.length) F.push({ sev: 'P2', type: 'sr-label', screen: scope, w, detail: `${fields.length} campo(s) sem rótulo: ${fields.slice(0, 4).map(e => e.id || e.className).join(', ')}` });
+  const imgs = [...root.querySelectorAll('img')].filter(vis).filter(i => !i.hasAttribute('alt'));
+  if (imgs.length) F.push({ sev: 'P2', type: 'sr-alt', screen: scope, w, detail: `${imgs.length} imagem(ns) sem alt` });
+  if (scope === 'vitrine') {
+    const h1 = [...D.querySelectorAll('h1')].filter(vis);
+    if (h1.length !== 1) F.push({ sev: 'P2', type: 'sr-heading', screen: scope, w, detail: `${h1.length} títulos principais (h1) — o leitor de tela não acha o nome da loja de primeira` });
+    if (!D.querySelector('main, [role=main]')) F.push({ sev: 'P2', type: 'sr-landmark', screen: scope, w, detail: 'sem região principal (main)' });
+    const svgs = [...D.querySelectorAll('svg')].filter(vis).filter(s => !s.closest('[aria-hidden="true"]') && s.getAttribute('aria-hidden') !== 'true' && !s.getAttribute('role') && !s.getAttribute('aria-label') && !s.querySelector('title'));
+    if (svgs.length > 2) F.push({ sev: 'P3', type: 'sr-svg', screen: scope, w, detail: `${svgs.length} ilustrações SVG lidas como gráfico sem nome` });
+  }
+  W.localStorage.removeItem('vitrine_zap_order_history_v1');
+  ctx.f.remove();
+  return F.map(f => ({ ...f, niche, persona: 'leitor de tela' }));
+}
+
+// Janela modal no PC: fundo inerte, foco dentro, Esc fecha e o foco volta ao card que abriu.
+export async function dialogCheck(niche, w = 1366) {
+  const ctx = await frame(`/?vertical=${niche}&demo=0&d=${Date.now()}`, w, 768);
+  const { W, D } = ctx;
+  const bad = [];
+  const btn = D.querySelectorAll('.card-open-btn')[1] || D.querySelector('.card-open-btn');
+  const name = btn ? btn.textContent.trim() : '';
+  btn.focus(); btn.click();
+  const modal = D.getElementById('item-modal');
+  await until(() => { modal.getAnimations?.().forEach(a => a.finish()); return !modal.classList.contains('hidden') && modal.contains(D.activeElement); }, 1500);
+  if (!modal.contains(D.activeElement)) bad.push('foco não entra na janela');
+  if (!D.querySelector('[data-vz-inert]')) bad.push('fundo não fica inerte');
+  D.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await until(() => modal.classList.contains('hidden') && D.activeElement && D.activeElement.textContent.trim() === name, 1500);
+  if (!modal.classList.contains('hidden')) bad.push('Esc não fecha');
+  if (D.querySelector('[data-vz-inert]')) bad.push('página ficou inerte depois de fechar');
+  if (!D.activeElement || D.activeElement.textContent.trim() !== name) bad.push('foco não volta ao item');
+  ctx.f.remove();
+  return bad.length ? bad.join('; ') : 'ok';
 }

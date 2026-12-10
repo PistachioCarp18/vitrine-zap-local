@@ -104,7 +104,7 @@
 
         <div class="coupon-row no-print">
           <label for="coupon-input" class="sr-only">Cupom de desconto</label>
-          <input type="text" id="coupon-input" class="text-input coupon-input mono" placeholder="Cupom (ex: BAIRRO10)" aria-label="Cupom de desconto" />
+          <input type="text" id="coupon-input" autocapitalize="characters" autocomplete="off" spellcheck="false" class="text-input coupon-input mono" placeholder="Cupom (ex: BAIRRO10)" aria-label="Cupom de desconto" />
           <button type="button" id="apply-coupon-btn" class="btn btn-secondary btn-sm">Aplicar</button>
         </div>
 
@@ -138,10 +138,10 @@
           </div>
 
           <label class="field-label">Seu Nome *
-            <input type="text" id="cust-name" class="text-input" autocomplete="name" placeholder="Ex: Maria Silva" />
+            <input type="text" id="cust-name" enterkeyhint="next" class="text-input" autocomplete="name" placeholder="Ex: Maria Silva" />
           </label>
           <label class="field-label">Seu WhatsApp
-            <input type="tel" id="cust-phone" class="text-input num-tabular" autocomplete="tel" placeholder="(15) 99999-9999" />
+            <input type="tel" id="cust-phone" enterkeyhint="next" class="text-input num-tabular" autocomplete="tel" placeholder="(15) 99999-9999" />
           </label>
           <p class="privacy-note" id="privacy-note">Seus dados ficam só neste aparelho e vão apenas na mensagem para a loja.
             <button type="button" id="forget-me-btn" class="privacy-forget-btn">Apagar meus dados</button>
@@ -149,12 +149,12 @@
           <div id="address-wrap" class="address-geo-wrap hidden">
             <label for="cust-cep" class="field-label">CEP ou Localização GPS (Cálculo automático de entrega)</label>
             <div class="cep-gps-row">
-              <input type="text" id="cust-cep" class="text-input mono" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="CEP (ex: 18016-300)" aria-label="CEP" />
+              <input type="text" id="cust-cep" enterkeyhint="next" class="text-input mono" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="CEP (ex: 18016-300)" aria-label="CEP" />
               <button type="button" id="lookup-cep-btn" class="btn btn-secondary btn-sm">Buscar</button>
               <button type="button" id="use-gps-btn" class="btn btn-secondary btn-sm">GPS</button>
             </div>
             <label class="field-label" style="margin-top:6px;">Endereço Completo
-              <input type="text" id="cust-address" class="text-input" autocomplete="street-address" placeholder="Rua, número e bairro" />
+              <input type="text" id="cust-address" enterkeyhint="next" class="text-input" autocomplete="street-address" placeholder="Rua, número e bairro" />
             </label>
             <div id="route-preview-card" class="route-preview-card hidden">
               <div class="route-preview-top">
@@ -186,7 +186,7 @@
           </div>
 
           <label id="change-wrap" class="field-label hidden">Troco para quanto?
-            <input type="text" id="cust-change" class="text-input mono" placeholder="Ex: R$ 100,00" />
+            <input type="text" id="cust-change" inputmode="decimal" class="text-input mono" placeholder="Ex: R$ 100,00" />
           </label>
 
           <div class="field-label">
@@ -305,8 +305,8 @@
             <option value="round">Arredondado Orgânico (20px)</option>
           </select>
         </label>
-        <label>WhatsApp (DDD)<input type="tel" id="cfg-whatsapp" class="text-input mono" required /></label>
-        <label>Chave Pix<input type="text" id="cfg-pix" class="text-input mono" /></label>
+        <label>WhatsApp (DDD)<input type="tel" id="cfg-whatsapp" autocomplete="tel" inputmode="tel" class="text-input mono" required /></label>
+        <label>Chave Pix<input type="text" id="cfg-pix" autocapitalize="none" autocomplete="off" spellcheck="false" class="text-input mono" /></label>
         <label>Entrega (R$)<input type="number" step="0.01" min="0" id="cfg-delivery" class="text-input mono" /></label>
         <label>Frete Grátis Acima (R$)<input type="number" step="0.01" min="0" id="cfg-free-threshold" class="text-input mono" /></label>
         <label>Abre às<input type="time" id="cfg-open" class="text-input mono" /></label>
