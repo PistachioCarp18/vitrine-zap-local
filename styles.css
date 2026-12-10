@@ -211,7 +211,7 @@ button, .btn, .pill-btn, .seg-btn, .pay-pill, .qty-btn, .pack-chip, .slot-chip, 
 /* Mecanicas v11: DVI OS Semaforo, Guia de Medidas, Reserva Expressa & Floricultura */
 .context-compact-row { display: flex; gap: 6px; overflow-x: auto; padding: 4px 12px; scrollbar-width: none; }
 .context-compact-row::-webkit-scrollbar { display: none; }
-.sev-badge { font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 4px; }
+.sev-badge { font-size: 0.6875rem; font-weight: 700; padding: 2px 7px; border-radius: 4px; }
 .sev-crit { background: #FEF2F2; color: #991B1B; }
 .sev-warn { background: #FFFBEB; color: #92400E; }
 .sev-ok { background: #ECFDF5; color: #065F46; }
@@ -813,14 +813,14 @@ button, .btn, .pill-btn, .seg-btn, .pay-pill, .qty-btn, .pack-chip, .slot-chip, 
 
 /* 2. MODA (Tech Apparel: Announcement + Benefit Strip + Swatches) */
 .fashion-announce-bar {
-  background: #09090B; color: #FFFFFF; font-size: 0.68rem; font-weight: 700;
+  background: #09090B; color: #FFFFFF; font-size: 0.6875rem; font-weight: 700;
   letter-spacing: 0.08em; text-align: center; padding: 5px 10px; text-transform: uppercase;
 }
 .fashion-tech-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 12px;
   border-bottom: 1px solid #E4E4E7; background: #FAFAFA;
 }
-.fashion-tech-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; font-size: 0.68rem; font-weight: 700; color: #18181B; }
+.fashion-tech-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; font-size: 0.6875rem; font-weight: 700; color: #18181B; }
 .fashion-tech-chip { background: #FFFFFF; border: 1px solid #D4D4D8; padding: 4px 7px; white-space: nowrap; }
 .swatch-dots-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0; margin-bottom: 2px; }
 .swatch-dot-btn {
@@ -831,7 +831,7 @@ button, .btn, .pill-btn, .seg-btn, .pay-pill, .qty-btn, .pack-chip, .slot-chip, 
   width: 22px; height: 22px; border-radius: 99px; border: 2px solid #D4D4D8; display: block;
 }
 .swatch-dot-btn.active .swatch-circle { border: 2px solid #09090B; box-shadow: 0 0 0 2px #FFFFFF inset; }
-.fashion-fabric-tag { font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #52525B; }
+.fashion-fabric-tag { font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #52525B; }
 .virtual-fitter-box {
   background: var(--surface-subtle); border: 1px solid var(--hairline); padding: 10px;
   margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px;

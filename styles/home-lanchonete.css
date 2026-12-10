@@ -15,7 +15,7 @@
 
 /* LANCHONETE — Opcao A: Pagina Unica Scroll-Spy + Hero "Monte seu Combo" */
 [data-ds="express-craving"] .store-meta-strip,
-[data-ds="express-craving"] .sticky-filter-bar {
+body[data-ds="express-craving"]:not([data-catalog-size="large"]) .sticky-filter-bar {
   display: none !important;
 }
 [data-ds="express-craving"] .vertical-context-slot {
@@ -36,7 +36,7 @@
   box-shadow: 0 6px 18px rgba(180, 35, 24, 0.22);
 }
 .lanch-combo-eyebrow {
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;

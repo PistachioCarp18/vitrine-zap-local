@@ -24,7 +24,7 @@
   border-radius: 9999px;
 }
 [data-ds="artisanal-atelier"] .store-meta-strip,
-[data-ds="artisanal-atelier"] .sticky-filter-bar {
+body[data-ds="artisanal-atelier"]:not([data-catalog-size="large"]) .sticky-filter-bar {
   display: none !important;
 }
 [data-ds="artisanal-atelier"] .vertical-context-slot {
@@ -141,7 +141,7 @@
 .pad-lousa-info { min-width: 0; flex: 1; }
 .pad-lousa-tag {
   display: inline-block;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   color: #9A3412;
   background: #FFEDD5;

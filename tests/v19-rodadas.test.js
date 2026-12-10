@@ -38,3 +38,38 @@ test('R1 P2 (E-*): Estúdio explica o link mágico sem falar "hash"', () => {
 test('R1 P2 (C-OFI-3): oficina fala "orçamento" com o cliente, não "OS"', () => {
   assert.doesNotMatch(read('app.js'), /Incluir na OS/);
 });
+
+test('R2 P2 (C-BAR-3, C-FLO-3, C-MOD-3, C-PAD-3 baixa visão): nenhum texto abaixo de 11px no CSS', () => {
+  const files = ['styles.css', ...fs.readdirSync(path.join(ROOT, 'styles')).map(f => 'styles/' + f)];
+  const bad = [];
+  files.forEach(f => {
+    const css = read(f);
+    for (const m of css.matchAll(/font-size:\s*([\d.]+)(rem|px)/g)) {
+      const px = m[2] === 'rem' ? Number(m[1]) * 16 : Number(m[1]);
+      if (px < 11) bad.push(`${f}: ${m[0]}`);
+    }
+  });
+  assert.deepEqual(bad, []);
+});
+
+test('R2 P2 (E-*): backup do Estúdio sem a palavra "JSON" para o lojista', () => {
+  const html = read('index.html');
+  assert.doesNotMatch(html, />[^<]*\bJSON\b[^<]*</);
+  assert.doesNotMatch(read('app.js'), /showToast\('JSON inválido\.'\)/);
+});
+
+test('R2 P2 (C-OFI-1/2/3): detalhe do serviço da oficina sem "OS" e sem "laudo"/"motorista" no texto ao cliente', () => {
+  const pdp = read('src/pdp.js');
+  const start = pdp.indexOf("if (v === 'oficina') {", pdp.indexOf("if (v === 'floricultura') {", 60));
+  const block = pdp.slice(start, pdp.indexOf('if (v ===', start + 10));
+  assert.doesNotMatch(block, /Transparência OS|Fechar Laudo|técnica do motorista/);
+});
+
+test('R2 P2 (C-MOD-1, C-PET-1...): loja com mais de 8 itens mostra a busca em todos os nichos', () => {
+  const app = read('app.js');
+  assert.match(app, /document\.body\.dataset\.catalogSize = \(state\.items \|\| \[\]\)\.filter\(i => !i\.paused\)\.length > 8 \? 'large' : 'small'/);
+  fs.readdirSync(path.join(ROOT, 'styles')).filter(f => f.startsWith('home-')).forEach(f => {
+    const css = read('styles/' + f);
+    assert.match(css, /:not\(\[data-catalog-size="large"\]\) \.sticky-filter-bar/, f);
+  });
+});

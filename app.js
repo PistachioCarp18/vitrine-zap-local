@@ -1527,6 +1527,8 @@
   }
 
   function renderCatalog() {
+    // Loja grande (mais de 8 itens) sempre mostra a busca, mesmo nas homes que escondem a barra.
+    document.body.dataset.catalogSize = (state.items || []).filter(i => !i.paused).length > 8 ? 'large' : 'small';
     const q = (document.getElementById('search-input').value || '').toLowerCase();
     const verticalKey = state.vertical || state.id || 'lanchonete';
     let list = (state.items || []).filter(item => {
@@ -2770,7 +2772,7 @@
           renderAll();
           showToast('Backup validado e importado!');
         } catch {
-          showToast('JSON inválido.');
+          showToast('Esse arquivo não é uma cópia da loja.');
         }
       };
       reader.readAsText(file);

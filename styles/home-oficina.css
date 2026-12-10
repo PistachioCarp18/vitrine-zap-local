@@ -23,7 +23,7 @@
   color: #FFFFFF;
 }
 [data-ds="precision-telemetry"] .store-meta-strip,
-[data-ds="precision-telemetry"] .sticky-filter-bar {
+body[data-ds="precision-telemetry"]:not([data-catalog-size="large"]) .sticky-filter-bar {
   display: none !important;
 }
 [data-ds="precision-telemetry"] .vertical-context-slot {
@@ -131,7 +131,7 @@
   grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   margin-top: 2px;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 600;
   color: #64748B;
   text-align: center;
@@ -205,7 +205,7 @@
 .is-warn .ofi-traffic-dot { background: #D97706; }
 .is-ok .ofi-traffic-dot { background: #059669; }
 .ofi-sev-label {
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;

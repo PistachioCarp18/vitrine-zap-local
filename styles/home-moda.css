@@ -22,7 +22,7 @@
 
 /* MODA — Opcao A: Lookbook 2 Colunas Monocromatico + Filtro Persistente "Meu Tamanho" */
 [data-ds="minimal-runway"] .store-meta-strip,
-[data-ds="minimal-runway"] .sticky-filter-bar {
+body[data-ds="minimal-runway"]:not([data-catalog-size="large"]) .sticky-filter-bar {
   display: none !important;
 }
 [data-ds="minimal-runway"] .vertical-context-slot {

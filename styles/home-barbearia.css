@@ -23,7 +23,7 @@
   color: #141210;
 }
 [data-ds="heritage-grooming"] .store-meta-strip,
-[data-ds="heritage-grooming"] .sticky-filter-bar,
+body[data-ds="heritage-grooming"]:not([data-catalog-size="large"]) .sticky-filter-bar,
 [data-ds="heritage-grooming"] #hero-coupon-pill {
   display: none !important;
 }
@@ -54,7 +54,7 @@
   margin: 0;
 }
 .barb-demo-badge {
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   color: #FCD34D;
   border: 1px solid #785626;

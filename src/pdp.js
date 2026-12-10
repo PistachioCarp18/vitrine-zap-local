@@ -133,17 +133,17 @@
     if (v === 'oficina') {
       return {
         mode,
-        backLabel: 'Fechar Laudo',
+        backLabel: 'Fechar',
         requiresNote: false,
-        optionalNoteSummary: 'Observação técnica do motorista (opcional)',
+        optionalNoteSummary: 'Conte o que está acontecendo com o carro (opcional)',
         notePlaceholder: 'Ex: Barulho ao passar em lombada',
         techFlags: ['Guardar peças substituídas', 'Ligar antes se surgir extra', 'Incluir check 30 pontos grátis'],
         vehicleHint: ctx.vehicleName
           ? `Aplicável para ${ctx.vehicleName} (${Number(ctx.mileageKm || 40000).toLocaleString('pt-BR')} km)`
           : `Estimativa calibrada para revisão de ${(Number(ctx.mileageKm || 40000) / 1000).toFixed(0)}k km`,
         accordions: [
-          { title: 'Escopo Técnico & Bancada', body: `Tempo médio em elevador: ${item.prepTime || '45 min'}. Peça: R$ ${Number(item.partsPrice || 0).toFixed(2)} | Mão de obra: R$ ${Number(item.laborPrice ?? item.price ?? 0).toFixed(2)}.` },
-          { title: 'Garantia & Transparência OS', body: `${item.warranty || 'Garantia 90 dias'}. Peças antigas podem ser entregues na retirada do veículo.` },
+          { title: 'O que está incluído', body: `Tempo médio em elevador: ${item.prepTime || '45 min'}. Peça: R$ ${Number(item.partsPrice || 0).toFixed(2)} | Mão de obra: R$ ${Number(item.laborPrice ?? item.price ?? 0).toFixed(2)}.` },
+          { title: 'Garantia e peças trocadas', body: `${item.warranty || 'Garantia 90 dias'}. Peças antigas podem ser entregues na retirada do veículo.` },
         ],
       };
     }

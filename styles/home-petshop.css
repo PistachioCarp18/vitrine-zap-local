@@ -21,7 +21,7 @@
 [data-ds="playful-club"] .topbar .brand-name { color: #FFFFFF; }
 [data-ds="playful-club"] .topbar .brand-mark { background: #FFFFFF; color: #0F766E; border-radius: 9999px; }
 [data-ds="playful-club"] .store-meta-strip,
-[data-ds="playful-club"] .sticky-filter-bar {
+body[data-ds="playful-club"]:not([data-catalog-size="large"]) .sticky-filter-bar {
   display: none !important;
 }
 [data-ds="playful-club"] .vertical-context-slot {

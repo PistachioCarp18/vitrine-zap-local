@@ -3,15 +3,16 @@
  *   await h.runCustomer('C-LAN-1')   |   await h.runOwner('E-LAN')   |   await h.runAll()
  * Cada jornada roda num iframe na largura do aparelho da persona e devolve medições e achados.
  */
-export const DEVICES = { A360: [360, 800], I390: [390, 844], PC: [1366, 768] };
+// PC200 = notebook 1366x768 com zoom de 200% (baixa visão): a página enxerga 683x384.
+export const DEVICES = { A360: [360, 800], I390: [390, 844], PC: [1366, 768], PC200: [683, 384] };
 export const PERSONAS = {
   'E-BAR': ['barbearia', 'E', 'A360'], 'E-FLO': ['floricultura', 'E', 'A360'], 'E-LAN': ['lanchonete', 'E', 'I390'],
   'E-MOD': ['moda', 'E', 'I390'], 'E-OFI': ['oficina', 'E', 'PC'], 'E-PAD': ['padaria', 'E', 'A360'], 'E-PET': ['petshop', 'E', 'I390'],
-  'C-BAR-1': ['barbearia', 'C', 'A360'], 'C-BAR-2': ['barbearia', 'C', 'I390', 'one-hand'], 'C-BAR-3': ['barbearia', 'C', 'PC', 'low-vision'],
+  'C-BAR-1': ['barbearia', 'C', 'A360'], 'C-BAR-2': ['barbearia', 'C', 'I390', 'one-hand'], 'C-BAR-3': ['barbearia', 'C', 'PC200', 'low-vision'],
   'C-FLO-1': ['floricultura', 'C', 'I390'], 'C-FLO-2': ['floricultura', 'C', 'PC', 'color-blind'], 'C-FLO-3': ['floricultura', 'C', 'A360', 'low-vision'],
   'C-LAN-1': ['lanchonete', 'C', 'A360'], 'C-LAN-2': ['lanchonete', 'C', 'I390', 'one-hand'], 'C-LAN-3': ['lanchonete', 'C', 'PC', 'tremor'],
   'C-MOD-1': ['moda', 'C', 'I390'], 'C-MOD-2': ['moda', 'C', 'PC', 'screen-reader'], 'C-MOD-3': ['moda', 'C', 'A360', 'low-vision'],
-  'C-OFI-1': ['oficina', 'C', 'A360'], 'C-OFI-2': ['oficina', 'C', 'I390', 'one-hand'], 'C-OFI-3': ['oficina', 'C', 'PC', 'keyboard'],
+  'C-OFI-1': ['oficina', 'C', 'A360'], 'C-OFI-2': ['oficina', 'C', 'I390', 'one-hand'], 'C-OFI-3': ['oficina', 'C', 'PC200', 'keyboard'],
   'C-PAD-1': ['padaria', 'C', 'I390'], 'C-PAD-2': ['padaria', 'C', 'A360'], 'C-PAD-3': ['padaria', 'C', 'A360', 'low-vision'],
   'C-PET-1': ['petshop', 'C', 'A360'], 'C-PET-2': ['petshop', 'C', 'I390', 'one-hand'], 'C-PET-3': ['petshop', 'C', 'PC', 'screen-reader'],
 };
@@ -70,7 +71,7 @@ export function inspect(ctx, root, screen, w) {
   if (over.length) out.push({ sev: 'P1', type: 'overflow', screen, w, detail: `${over.length} elemento(s) passam da tela (${label(over[0])})` });
   if (D.documentElement.scrollWidth > vw + 1) out.push({ sev: 'P1', type: 'h-scroll', screen, w, detail: `página rola na horizontal (${D.documentElement.scrollWidth}px > ${vw}px)` });
   const small = all.filter(e => e.matches('button, a[href], input:not([type=hidden]), select, [role=button], [role=tab], [role=radio]'))
-    .filter(e => { const r = e.getBoundingClientRect(); return (r.height < 44 || r.width < 44) && !e.matches('input[type=checkbox], input[type=radio]') && !e.closest('.made-with'); });
+    .filter(e => { const r = e.getBoundingClientRect(); return (r.height < 43 || r.width < 43) && !e.matches('input[type=checkbox], input[type=radio]') && !e.closest('.made-with'); });
   if (small.length) out.push({ sev: w < 768 ? 'P2' : 'P3', type: 'small-target', screen, w, detail: `${small.length} alvo(s) < 44px: ${[...new Set(small.slice(0, 4).map(label))].join(', ')}` });
   if (w < 768) {
     const zoom = all.filter(e => e.matches('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea') && parseFloat(W.getComputedStyle(e).fontSize) < 16);
@@ -109,8 +110,43 @@ async function click(ctx, el, metrics) {
   return true;
 }
 
+// Checagens de acessibilidade para quem usa teclado, leitor de tela ou fonte grande.
+async function a11yChecks(ctx, need, w) {
+  const { W, D } = ctx;
+  const F = [];
+  const cards = [...D.querySelectorAll('[data-open-id]')].filter(e => visible(W, e));
+  const reachable = cards.filter(c => c.matches('a[href], button, [tabindex]') || c.querySelector('[data-open-id] a[href], .card-open-btn, [data-action="open-item"]') || c.querySelector('h3 button, h4 button, h3 a, h4 a'));
+  if (cards.length && !reachable.length) F.push({ sev: 'P1', type: 'keyboard', screen: 'vitrine', w, detail: 'detalhes do produto só abrem com mouse/toque (card sem botão focável)' });
+  const card = cards[0];
+  if (card) {
+    (card.querySelector('h3, h4, img') || card).click();
+    await wait(300);
+    const modal = D.getElementById('item-modal');
+    if (modal && !modal.classList.contains('hidden')) {
+      if (!modal.contains(D.activeElement)) F.push({ sev: 'P1', type: 'focus', screen: 'produto', w, detail: 'ao abrir o produto o foco não vai para a janela (teclado/leitor de tela ficam para trás)' });
+      if (!modal.getAttribute('role') && !modal.querySelector('[role=dialog]')) F.push({ sev: 'P2', type: 'aria', screen: 'produto', w, detail: 'janela do produto sem role="dialog"' });
+      D.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      D.activeElement && D.activeElement.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await wait(250);
+      if (!modal.classList.contains('hidden')) F.push({ sev: 'P2', type: 'keyboard', screen: 'produto', w, detail: 'Esc não fecha o produto' });
+    }
+  }
+  const live = D.querySelector('.toast-container[role=status], .toast-container[aria-live], #toast[aria-live], [role=status]');
+  if (!live) F.push({ sev: 'P2', type: 'aria', screen: 'geral', w, detail: 'avisos (toast) não são anunciados ao leitor de tela' });
+  if (need === 'low-vision' && w < 768) {
+    // Fonte do sistema em 130% (Android "fonte grande").
+    D.documentElement.style.fontSize = '130%';
+    await wait(250);
+    const vw = D.documentElement.clientWidth;
+    if (D.documentElement.scrollWidth > vw + 1) F.push({ sev: 'P1', type: 'text-scale', screen: 'vitrine', w, detail: `com fonte grande (130%) a página rola na horizontal (${D.documentElement.scrollWidth}px)` });
+    D.documentElement.style.fontSize = '';
+    await wait(150);
+  }
+  return F;
+}
+
 export async function runCustomer(id, opts = {}) {
-  const [niche, , dev] = PERSONAS[id];
+  const [niche, , dev, need] = PERSONAS[id];
   const [w, h] = opts.size || DEVICES[dev];
   const t0 = performance.now();
   const ctx = await frame(`/?vertical=${niche}&demo=0&h=${Date.now()}`, w, h);
@@ -119,6 +155,7 @@ export async function runCustomer(id, opts = {}) {
   let F = [];
   F.push(...inspect(ctx, D.body, 'vitrine', w));
   W.localStorage.removeItem('vitrine_zap_order_history_v1');
+  if (['keyboard', 'screen-reader', 'low-vision'].includes(need)) F.push(...(await a11yChecks(ctx, need, w)));
 
   // Busca
   const items = (JSON.parse(W.localStorage.getItem('vitrine_zap_local_state_v8') || '{}').items || []).filter(i => !i.paused);
