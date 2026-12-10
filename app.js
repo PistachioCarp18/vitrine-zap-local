@@ -113,6 +113,8 @@
   const selectedSlotMap = {};
   const selectedSizeMap = {};
   const osApprovedMap = {};
+  let lastFocusedTrigger = null;
+  let prevRenderedCartCount = 0;
   let modalState = { item: null, qty: 1, selectedExtras: [], selectedVariant: '', packOverride: null, activeSlide: 0, customPriceOverride: null, customPackLabel: '' };
 
   const NICHE_EMBLEMS = {
@@ -256,18 +258,39 @@
     try { window.history.pushState({ overlay: tag }, ''); } catch { /* ignore */ }
   }
 
+  function rememberFocusAndMoveTo(targetSelector) {
+    if (document.activeElement && document.activeElement !== document.body) {
+      lastFocusedTrigger = document.activeElement;
+    }
+    const el = document.querySelector(targetSelector);
+    if (el && typeof el.focus === 'function') {
+      requestAnimationFrame(() => { try { el.focus({ preventScroll: true }); } catch { el.focus(); } });
+    }
+  }
+
+  function restoreRememberedFocus() {
+    if (lastFocusedTrigger && typeof lastFocusedTrigger.focus === 'function' && document.contains(lastFocusedTrigger)) {
+      const target = lastFocusedTrigger;
+      lastFocusedTrigger = null;
+      requestAnimationFrame(() => { try { target.focus({ preventScroll: true }); } catch { target.focus(); } });
+    }
+  }
+
   function openCartDrawer(initialStep = 1) {
     setWizardStep(initialStep);
     document.getElementById('cart-aside').classList.add('drawer-open');
     document.getElementById('cart-backdrop').classList.remove('hidden');
     syncBodyScrollLock();
     pushOverlayHistory('cart');
+    rememberFocusAndMoveTo(initialStep === 2 ? '#cust-name' : '#close-cart-drawer-btn');
   }
 
   function closeCartDrawer() {
+    const wasOpen = document.getElementById('cart-aside').classList.contains('drawer-open');
     document.getElementById('cart-aside').classList.remove('drawer-open');
     document.getElementById('cart-backdrop').classList.add('hidden');
     syncBodyScrollLock();
+    if (wasOpen) restoreRememberedFocus();
   }
 
   function openStudioModal() {
@@ -276,12 +299,15 @@
     document.getElementById('merchant-studio-modal').classList.remove('hidden');
     syncBodyScrollLock();
     pushOverlayHistory('studio');
+    rememberFocusAndMoveTo('#niche-switcher');
   }
 
   function closeStudioModal() {
+    const wasOpen = !document.getElementById('merchant-studio-modal').classList.contains('hidden');
     document.getElementById('studio-backdrop').classList.add('hidden');
     document.getElementById('merchant-studio-modal').classList.add('hidden');
     syncBodyScrollLock();
+    if (wasOpen) restoreRememberedFocus();
   }
 
   function updateVirtualFitRecommendation() {
@@ -305,12 +331,15 @@
     document.getElementById('size-guide-modal').classList.remove('hidden');
     syncBodyScrollLock();
     pushOverlayHistory('size-guide');
+    rememberFocusAndMoveTo('#fit-height-cm');
   }
 
   function closeSizeGuideModal() {
+    const wasOpen = !document.getElementById('size-guide-modal').classList.contains('hidden');
     document.getElementById('size-guide-backdrop').classList.add('hidden');
     document.getElementById('size-guide-modal').classList.add('hidden');
     syncBodyScrollLock();
+    if (wasOpen) restoreRememberedFocus();
   }
 
   function renderFipeEstimateBox() {
@@ -365,6 +394,7 @@
     document.getElementById('fipe-estimator-modal').classList.remove('hidden');
     syncBodyScrollLock();
     pushOverlayHistory('fipe-est');
+    rememberFocusAndMoveTo('#fipe-brand-select');
 
     const brandSel = document.getElementById('fipe-brand-select');
     if (brandSel && brandSel.dataset.loaded !== '1') {
@@ -377,9 +407,11 @@
   }
 
   function closeFipeEstimatorModal() {
+    const wasOpen = !document.getElementById('fipe-estimator-modal').classList.contains('hidden');
     document.getElementById('fipe-estimator-backdrop').classList.add('hidden');
     document.getElementById('fipe-estimator-modal').classList.add('hidden');
     syncBodyScrollLock();
+    if (wasOpen) restoreRememberedFocus();
   }
 
   function downloadIcsFile(icsContent, filename) {
@@ -750,14 +782,17 @@
     modalEl.classList.remove('hidden');
     syncBodyScrollLock();
     pushOverlayHistory('item');
+    rememberFocusAndMoveTo('#close-item-modal-btn');
   }
 
   function closeItemModal() {
-    document.getElementById('item-modal-backdrop').classList.add('hidden');
     const modalEl = document.getElementById('item-modal');
+    const wasOpen = !modalEl.classList.contains('hidden');
+    document.getElementById('item-modal-backdrop').classList.add('hidden');
     modalEl.classList.add('hidden');
     modalEl.classList.remove('pdp-fullpage');
     syncBodyScrollLock();
+    if (wasOpen) restoreRememberedFocus();
   }
 
   function updateModalCta() {
@@ -1862,7 +1897,7 @@
           <span class="split-unit">pessoa(s)</span>
           <button type="button" id="split-inc-btn" class="qty-btn" aria-label="Mais pessoas">+</button>
         </div>
-        <strong id="split-per-person-val" class="mono split-amount">${split.perPersonFormatted}/pessoa</strong>
+        <strong id="split-per-person-val" class="num-tabular split-amount">${split.perPersonFormatted}/pessoa</strong>
       </div>`;
       splitSlot.querySelector('#split-dec-btn').addEventListener('click', () => { if (splitPeople > 1) { splitPeople -= 1; renderCart(); } });
       splitSlot.querySelector('#split-inc-btn').addEventListener('click', () => { splitPeople += 1; renderCart(); });
@@ -1892,12 +1927,29 @@
     document.getElementById('clear-cart-btn').classList.toggle('hidden', cart.length === 0);
 
     const barCta = (state.vocab && state.vocab.barCta) || `Ver ${state.vocabulary?.cart || 'Sacola'}`;
-    document.getElementById('mobile-bar-badge').textContent = String(totals.itemCount);
+    const mobileBarEl = document.getElementById('mobile-cart-bar');
+    const mobileBadgeEl = document.getElementById('mobile-bar-badge');
+    if (mobileBarEl) {
+      mobileBarEl.setAttribute('data-empty', totals.itemCount === 0 ? 'true' : 'false');
+    }
+    mobileBadgeEl.textContent = String(totals.itemCount);
+    if (totals.itemCount > prevRenderedCartCount) {
+      mobileBadgeEl.classList.remove('badge-bump');
+      void mobileBadgeEl.offsetWidth;
+      mobileBadgeEl.classList.add('badge-bump');
+    }
+    prevRenderedCartCount = totals.itemCount;
     document.getElementById('mobile-cart-label').textContent = barCta;
     document.getElementById('mobile-cart-total').textContent = formatBrl(totals.total);
 
     if (!cart.length) {
-      wrap.innerHTML = '<div class="cart-empty">Seu carrinho está vazio. Toque em um item para começar.</div>';
+      wrap.innerHTML = `<div class="cart-empty">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <span>Sua lista ainda está vazia. Escolha um item no catálogo para começar.</span>
+        <button type="button" id="empty-explore-btn" class="btn btn-secondary btn-sm mobile-only-btn">Explorar vitrine</button>
+      </div>`;
+      const exploreBtn = wrap.querySelector('#empty-explore-btn');
+      if (exploreBtn) exploreBtn.addEventListener('click', closeCartDrawer);
       document.getElementById('pix-box').classList.add('hidden');
       return;
     }
@@ -2288,6 +2340,21 @@
       closeItemModal();
       closeStudioModal();
       closeCartDrawer();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (!document.getElementById('size-guide-modal').classList.contains('hidden')) {
+        closeSizeGuideModal();
+      } else if (!document.getElementById('fipe-estimator-modal').classList.contains('hidden')) {
+        closeFipeEstimatorModal();
+      } else if (!document.getElementById('item-modal').classList.contains('hidden')) {
+        closeItemModal();
+      } else if (!document.getElementById('merchant-studio-modal').classList.contains('hidden')) {
+        closeStudioModal();
+      } else if (document.getElementById('cart-aside').classList.contains('drawer-open')) {
+        closeCartDrawer();
+      }
     });
 
     window.addEventListener('hashchange', async () => {

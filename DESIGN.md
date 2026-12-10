@@ -24,3 +24,9 @@ Cada nicho aplica seu arquétipo completo (raios, bordas, fundos, fontes, sombra
 - `touch-action: manipulation` e alvos `>= 44x44px` em steppers, filtros e botões de fechar.
 - Listener `window.visualViewport` para acomodar o teclado virtual sem quebrar a barra inferior.
 - Auto-centralização de categoria ativa com `scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })`.
+
+## 4. Polimento de Design Engineering & Craft Floor (v15.1 / v16)
+- **Física & Movimento (`emil-design-eng`):** curvas `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)` e `--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1)`, feedback tátil `:active { transform: scale(0.97) }`, entrada `sheetRise` em todos os sheets/modais e respeito integral a `prefers-reduced-motion`.
+- **Dock Contextual (`#mobile-cart-bar`):** superfície neutra discreta quando vazia (`data-empty="true"`) para não competir com os CTAs do catálogo, transicionando para cor primária viva + micro-pulso `badge-bump` quando há itens (`data-empty="false"`), com respiro inferior de `102px` (zero sobreposição do rodapé).
+- **Craft Floor & Tipografia (`impeccable`):** preços com `font-variant-numeric: tabular-nums` na fonte da própria categoria (`.num-tabular`), reservando `--font-mono` apenas para códigos/placas/Pix; eliminação de bordas unilaterais (`border-left`) em caixas arredondadas na Oficina em favor de bordas semânticas integrais + pílulas de severidade; ícones 100% vetoriais SVG.
+- **Acessibilidade & Superfícies do Navegador (`modern-web-guidance`):** Skip Link (`#catalog-section`), `autocomplete` WCAG 1.3.5 no Checkout, fechamento via `Escape` com restauração de foco ao gatilho, `:focus-visible` de alto contraste, `::selection` e `caret-color` tematizados pela marca.

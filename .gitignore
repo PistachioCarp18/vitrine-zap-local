@@ -4,3 +4,6 @@ node_modules/
 .env.*
 .DS_Store
 Thumbs.db
+
+# AIOX-REGRESSION-GUARD: protótipos descartáveis (só docs/decision-*.md é versionado)
+experiments/

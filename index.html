@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#B42318" />
-  <meta name="build" content="v15" data-repo="vitrine-zap-local" />
+  <meta name="build" content="v15.1" data-repo="vitrine-zap-local" />
   <title>VitrineZap Local</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23B42318'%3E%3Crect width='24' height='24' rx='6'/%3E%3Cpath d='M7 10h10l-1 8H8l-1-8zm3-4a2 2 0 0 1 4 0v2h-4V6z' fill='%23fff'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body data-layout="food-list">
+  <a href="#catalog-section" class="skip-link no-print">Pular para o catálogo</a>
   <!-- 1. Topbar Nativa Ultra-Compacta (52px — Zero Botões Admin/Demo Vazados) -->
   <header class="topbar no-print">
     <div class="container topbar-inner">
@@ -102,19 +103,25 @@
         <div id="cart-split-slot" class="no-print"></div>
 
         <div class="totals-box">
-          <div class="total-row"><span>Subtotal</span><strong id="subtotal-val" class="mono">R$ 0,00</strong></div>
-          <div class="total-row" id="delivery-row"><span>Entrega</span><strong id="delivery-val" class="mono">R$ 0,00</strong></div>
-          <div class="total-row discount-row hidden" id="discount-row"><span>Desconto <span id="discount-code-label"></span></span><strong id="discount-val" class="mono">-R$ 0,00</strong></div>
-          <div class="total-row grand-total"><span>Total</span><strong id="total-val" class="mono">R$ 0,00</strong></div>
-          <div id="deposit-summary-row" class="total-row deposit-row hidden"><span>Sinal 50% agora</span><strong id="deposit-val" class="mono">R$ 0,00</strong></div>
+          <div class="total-row"><span>Subtotal</span><strong id="subtotal-val" class="num-tabular">R$ 0,00</strong></div>
+          <div class="total-row" id="delivery-row"><span>Entrega</span><strong id="delivery-val" class="num-tabular">R$ 0,00</strong></div>
+          <div class="total-row discount-row hidden" id="discount-row"><span>Desconto <span id="discount-code-label"></span></span><strong id="discount-val" class="num-tabular">-R$ 0,00</strong></div>
+          <div class="total-row grand-total"><span>Total</span><strong id="total-val" class="num-tabular">R$ 0,00</strong></div>
+          <div id="deposit-summary-row" class="total-row deposit-row hidden"><span>Sinal 50% agora</span><strong id="deposit-val" class="num-tabular">R$ 0,00</strong></div>
         </div>
 
-        <button type="button" id="wizard-next-btn" class="btn btn-primary full-width no-print">Continuar para Dados →</button>
+        <button type="button" id="wizard-next-btn" class="btn btn-primary full-width no-print">
+          <span>Continuar para Dados</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
       </div>
 
       <!-- ETAPA 2: Dados Rápidos & Envio -->
       <div id="checkout-step-2" class="wizard-pane hidden">
-        <button type="button" id="wizard-back-btn" class="btn btn-ghost btn-sm wizard-back-btn no-print">← Voltar para itens</button>
+        <button type="button" id="wizard-back-btn" class="btn btn-ghost btn-sm wizard-back-btn no-print">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+          <span>Voltar para itens</span>
+        </button>
 
         <div class="checkout-fields no-print">
           <div id="delivery-mode-wrap" class="segmented-control" role="group" aria-label="Modalidade">
@@ -123,20 +130,20 @@
           </div>
 
           <label class="field-label">Seu Nome *
-            <input type="text" id="cust-name" class="text-input" placeholder="Ex: Maria Silva" />
+            <input type="text" id="cust-name" class="text-input" autocomplete="name" placeholder="Ex: Maria Silva" />
           </label>
           <label class="field-label">Seu WhatsApp
-            <input type="tel" id="cust-phone" class="text-input mono" placeholder="(15) 99999-9999" />
+            <input type="tel" id="cust-phone" class="text-input num-tabular" autocomplete="tel" placeholder="(15) 99999-9999" />
           </label>
           <div id="address-wrap" class="address-geo-wrap hidden">
             <label for="cust-cep" class="field-label">CEP ou Localização GPS (Cálculo automático de entrega)</label>
             <div class="cep-gps-row">
-              <input type="text" id="cust-cep" class="text-input mono" inputmode="numeric" maxlength="9" placeholder="CEP (ex: 18016-300)" aria-label="CEP" />
+              <input type="text" id="cust-cep" class="text-input mono" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="CEP (ex: 18016-300)" aria-label="CEP" />
               <button type="button" id="lookup-cep-btn" class="btn btn-secondary btn-sm">Buscar</button>
               <button type="button" id="use-gps-btn" class="btn btn-secondary btn-sm">GPS</button>
             </div>
             <label class="field-label" style="margin-top:6px;">Endereço Completo
-              <input type="text" id="cust-address" class="text-input" placeholder="Rua, número e bairro" />
+              <input type="text" id="cust-address" class="text-input" autocomplete="street-address" placeholder="Rua, número e bairro" />
             </label>
             <div id="route-preview-card" class="route-preview-card hidden">
               <div class="route-preview-top">
@@ -183,6 +190,7 @@
 
         <div class="checkout-actions no-print">
           <button id="send-wa-btn" class="btn btn-whatsapp" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
             <span id="send-wa-label">Enviar Pedido no WhatsApp</span>
           </button>
           <div class="secondary-actions">
@@ -194,7 +202,7 @@
         <div id="pix-box" class="pix-box hidden no-print">
           <div class="pix-box-head">
             <span id="pix-box-title">Pix Offline</span>
-            <strong id="pix-amount-badge" class="mono">R$ 0,00</strong>
+            <strong id="pix-amount-badge" class="num-tabular">R$ 0,00</strong>
           </div>
           <div id="pix-qr-svg" class="pix-qr-wrap"></div>
           <label for="pix-code-output" class="sr-only">Código Pix Copia e Cola</label>
@@ -212,12 +220,13 @@
   <section id="merchant-studio-modal" class="studio-modal hidden no-print" role="dialog" aria-modal="true" aria-labelledby="studio-title">
     <div class="studio-head">
       <div>
-        <span class="section-eyebrow">Motor White-Label Camaleão v2</span>
         <h2 id="studio-title">Estúdio da Marca &amp; Demos</h2>
       </div>
       <div class="inline-actions">
         <button id="theme-toggle-btn" class="btn btn-secondary btn-sm" type="button">Tema</button>
-        <button id="close-studio-btn" class="btn btn-secondary btn-icon" type="button" aria-label="Fechar Estúdio">✕</button>
+        <button id="close-studio-btn" class="btn btn-secondary btn-icon" type="button" aria-label="Fechar Estúdio">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
     </div>
 
@@ -327,9 +336,9 @@
 
     <div class="tab-pane" data-pane="overview">
       <div class="kpi-grid">
-        <div class="kpi-card"><span class="kpi-label">Registros</span><strong id="stat-today-count" class="kpi-value mono">0</strong></div>
-        <div class="kpi-card"><span class="kpi-label">Faturamento</span><strong id="stat-today-total" class="kpi-value mono">R$ 0,00</strong></div>
-        <div class="kpi-card"><span class="kpi-label">Ticket Médio</span><strong id="stat-today-avg" class="kpi-value mono">R$ 0,00</strong></div>
+        <div class="kpi-card"><span class="kpi-label">Registros</span><strong id="stat-today-count" class="kpi-value num-tabular">0</strong></div>
+        <div class="kpi-card"><span class="kpi-label">Faturamento</span><strong id="stat-today-total" class="kpi-value num-tabular">R$ 0,00</strong></div>
+        <div class="kpi-card"><span class="kpi-label">Ticket Médio</span><strong id="stat-today-avg" class="kpi-value num-tabular">R$ 0,00</strong></div>
       </div>
       <div class="section-subhead">
         <h3>Histórico Local</h3>
@@ -363,7 +372,9 @@
         <span id="modal-item-cat" class="section-eyebrow">Categoria</span>
         <h2 id="modal-item-title">Item</h2>
       </div>
-      <button id="close-item-modal-btn" class="btn btn-secondary btn-icon" type="button" aria-label="Fechar detalhes">✕</button>
+      <button id="close-item-modal-btn" class="btn btn-secondary btn-icon" type="button" aria-label="Fechar detalhes">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
     </div>
     <div id="pdp-gallery-slot" class="pdp-gallery-slot hidden"></div>
     <div id="modal-item-photo" class="modal-photo-wrap hidden"></div>
@@ -399,15 +410,16 @@
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="modal-head">
       <div>
-        <span class="section-eyebrow">Provador Inteligente &amp; Medidas</span>
         <h2 id="size-guide-title">Encontre seu Tamanho Ideal</h2>
       </div>
-      <button id="close-size-guide-btn" class="btn btn-secondary btn-icon" type="button" aria-label="Fechar guia de medidas">✕</button>
+      <button id="close-size-guide-btn" class="btn btn-secondary btn-icon" type="button" aria-label="Fechar guia de medidas">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
     </div>
     <div id="virtual-fitter-box" class="virtual-fitter-box">
       <div class="domain-grid-2">
-        <label class="field-label">Altura (cm)<input type="number" id="fit-height-cm" class="text-input mono" min="140" max="210" value="175" /></label>
-        <label class="field-label">Peso (kg)<input type="number" id="fit-weight-kg" class="text-input mono" min="40" max="150" value="76" /></label>
+        <label class="field-label">Altura (cm)<input type="number" id="fit-height-cm" class="text-input num-tabular" min="140" max="210" value="175" /></label>
+        <label class="field-label">Peso (kg)<input type="number" id="fit-weight-kg" class="text-input num-tabular" min="40" max="150" value="76" /></label>
       </div>
       <div id="fit-recommendation-pill" class="fit-recommendation-pill">Tamanho sugerido: <strong>M</strong> (Caimento regular)</div>
     </div>
@@ -420,10 +432,11 @@
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="modal-head">
       <div>
-        <span class="section-eyebrow">Catálogo FIPE + Predição por KM</span>
         <h2 id="fipe-est-title">Simulador de Revisão por Veículo</h2>
       </div>
-      <button id="close-fipe-est-btn" class="btn btn-secondary btn-icon" type="button" aria-label="Fechar simulador FIPE">✕</button>
+      <button id="close-fipe-est-btn" class="btn btn-secondary btn-icon" type="button" aria-label="Fechar simulador FIPE">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
     </div>
     <div class="fipe-cascade-grid">
       <label class="field-label">Marca (Tabela FIPE)
@@ -436,7 +449,7 @@
         <select id="fipe-year-select" class="select-input" disabled><option value="">Selecione o modelo</option></select>
       </label>
       <label class="field-label">Quilometragem Atual (km)
-        <input type="number" id="fipe-km-input" class="text-input mono" min="1000" step="1000" value="40000" aria-label="Quilometragem atual" />
+        <input type="number" id="fipe-km-input" class="text-input num-tabular" min="1000" step="1000" value="40000" aria-label="Quilometragem atual" />
       </label>
     </div>
     <div id="fipe-est-result" class="fipe-est-result"></div>
@@ -444,12 +457,12 @@
   </section>
 
   <!-- Barra Flutuante Inferior Mobile (Sempre na Zona do Polegar) -->
-  <button id="mobile-cart-bar" class="mobile-cart-bar no-print" type="button">
+  <button id="mobile-cart-bar" class="mobile-cart-bar no-print" data-empty="true" type="button">
     <span class="mobile-bar-left">
-      <span id="mobile-bar-badge" class="mobile-bar-badge mono">0</span>
+      <span id="mobile-bar-badge" class="mobile-bar-badge num-tabular">0</span>
       <span id="mobile-cart-label">Ver Sacola</span>
     </span>
-    <strong id="mobile-cart-total" class="mono">R$ 0,00</strong>
+    <strong id="mobile-cart-total" class="num-tabular">R$ 0,00</strong>
   </button>
 
   <div id="toast-container" class="toast-container no-print" aria-live="polite"></div>

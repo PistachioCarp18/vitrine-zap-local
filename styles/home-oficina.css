@@ -34,11 +34,10 @@
 
 .ofi-car-card {
   background: #FFFFFF;
-  border: 1px solid #CBD5E1;
-  border-left: 4px solid #0369A1;
+  border: 1.5px solid #BAE6FD;
   border-radius: 10px;
   padding: 10px 12px;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 4px 12px rgba(3, 105, 161, 0.06);
 }
 .ofi-car-top {
   display: flex;
@@ -170,10 +169,9 @@
 }
 .ofi-service-card {
   background: #FFFFFF;
-  border: 1px solid #CBD5E1;
-  border-left: 5px solid #0369A1;
-  border-radius: 8px;
-  padding: 10px 12px;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 10px;
+  padding: 11px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -181,19 +179,25 @@
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
-.ofi-service-card.is-crit { border-left-color: #DC2626; }
-.ofi-service-card.is-warn { border-left-color: #D97706; }
-.ofi-service-card.is-ok { border-left-color: #059669; }
+.ofi-service-card.is-crit { border-color: #FCA5A5; background: linear-gradient(180deg, #FFFDFD 0%, #FFFFFF 100%); }
+.ofi-service-card.is-warn { border-color: #FCD34D; background: linear-gradient(180deg, #FFFDF7 0%, #FFFFFF 100%); }
+.ofi-service-card.is-ok { border-color: #A7F3D0; background: #FFFFFF; }
 .ofi-service-main { min-width: 0; flex: 1; }
 .ofi-service-meta {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 3px;
+  margin-bottom: 5px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #F1F5F9;
 }
+.is-crit .ofi-service-meta { background: #FEF2F2; }
+.is-warn .ofi-service-meta { background: #FFFBEB; }
+.is-ok .ofi-service-meta { background: #ECFDF5; }
 .ofi-traffic-dot {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
 }
@@ -207,6 +211,9 @@
   letter-spacing: 0.04em;
   color: #334155;
 }
+.is-crit .ofi-sev-label { color: #991B1B; }
+.is-warn .ofi-sev-label { color: #92400E; }
+.is-ok .ofi-sev-label { color: #065F46; }
 .ofi-service-card h3 {
   margin: 0 0 2px;
   font-family: 'Barlow Condensed', sans-serif;

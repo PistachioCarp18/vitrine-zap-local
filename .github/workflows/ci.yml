@@ -1,0 +1,19 @@
+# AIOX-REGRESSION-GUARD :: ci (node --test, sem package.json)
+name: CI
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Test
+        run: node --test $(find tests -type f -name '*.test.*js' -not -path '*/node_modules/*')

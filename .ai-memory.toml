@@ -1,0 +1,6 @@
+workspace = "default"
+project = "vitrine-zap-local"
+project_strategy = "repo-root"
+
+[recall]
+default_global = "true"
