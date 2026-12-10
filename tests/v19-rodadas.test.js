@@ -105,3 +105,21 @@ test('R4 P2 (C-MOD-2, C-PET-3 leitor de tela; C-*): erro de checkout fica no cam
   assert.match(css, /\.field-error \{/);
   assert.match(css, /\[aria-invalid="true"\]/);
 });
+
+test('R5 P3 (C-*-iPhone offline): todo arquivo local carregado pelo index.html está no pré-cache', () => {
+  const html = read('index.html');
+  const sw = read('sw.js');
+  const local = [...html.matchAll(/(?:src|href)="\.\/([^"?#]+)/g)].map(m => m[1]);
+  const missing = [...new Set(local)].filter(f => !sw.includes(`'./${f}'`));
+  assert.deepEqual(missing, []);
+});
+
+test('R5 P0 (offline, todas as personas): pré-cache sem duplicados e só com arquivos que existem (addAll rejeita duplicado e o SW fica redundant)', () => {
+  const sw = read('sw.js');
+  const list = sw.slice(sw.indexOf('const ASSETS'), sw.indexOf('];', sw.indexOf('const ASSETS')));
+  const paths = [...list.matchAll(/'(\.\/[^']*)'/g)].map(m => m[1]);
+  const dups = paths.filter((p, i) => paths.indexOf(p) !== i);
+  assert.deepEqual(dups, []);
+  const missing = paths.filter(p => p !== './' && !fs.existsSync(path.join(ROOT, p)));
+  assert.deepEqual(missing, []);
+});

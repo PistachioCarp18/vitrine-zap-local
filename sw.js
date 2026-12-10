@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vitrine-zap-v19-3';
+const CACHE_NAME = 'vitrine-zap-v19-4';
 const ASSETS = [
   './',
   './index.html',
@@ -19,16 +19,11 @@ const ASSETS = [
   './src/category-apis.js',
   './src/illustrations.js',
   './src/pdp.js',
-  './src/qrcode.js',
-  './src/brand/design-systems.js',
-  './src/brand/brand-engine.js',
-  './src/store.js',
-  './src/presets.js',
-  './src/mechanics/registry.js',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/maskable-512.png',
   './assets/icons/favicon-32.png',
+  './assets/icons/apple-touch-180.png',
   './assets/brand/vitrinezap-symbol.svg',
   './manifest.webmanifest',
 ];
@@ -81,7 +76,8 @@ const LAZY_OFFLINE_ASSETS = [
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));
+  // Set: um item repetido faz o addAll rejeitar e o SW nunca instala (offline quebrado desde a v17).
+  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll([...new Set(ASSETS)])));
 });
 
 self.addEventListener('activate', (e) => {
@@ -94,7 +90,7 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('message', (e) => {
   if (e.data === 'WARM_OFFLINE') {
-    caches.open(CACHE_NAME).then((c) => c.addAll(LAZY_OFFLINE_ASSETS).catch(() => {}));
+    caches.open(CACHE_NAME).then((c) => c.addAll([...new Set(LAZY_OFFLINE_ASSETS)]).catch(() => {}));
   }
 });
 

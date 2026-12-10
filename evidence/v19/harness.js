@@ -396,6 +396,7 @@ export function startRound(n, { personas = () => true, gateWidths = [320, 360, 3
         const st = await errorStates(niche);
         g[`estados:${niche}`] = st.filter(f => f.sev !== 'P3').length ? st.map(f => f.detail).join(' | ') : 'ok';
       }
+      g.offline = await swCheck();
       window.__round.gate = g;
       await save(`evidence/v19/r${n}/${label}.json`, { round: n, at: new Date().toISOString(), note: 'personas simuladas', results: pack(results), gate: g });
       window.__round.status = 'done';
@@ -510,4 +511,22 @@ export async function errorStates(niche, w = 360) {
   W.localStorage.removeItem('vitrine_zap_order_history_v1');
   ctx.f.remove();
   return F.map(f => ({ ...f, niche, persona: 'estados' }));
+}
+
+// Offline: o service worker precisa instalar (addAll falha com item repetido ou 404) e servir tudo do index.html.
+export async function swCheck() {
+  for (const k of await caches.keys()) await caches.delete(k);
+  const reg = await navigator.serviceWorker.register('/sw.js?gate=' + Date.now());
+  const sw = reg.installing || reg.waiting || reg.active;
+  await new Promise(res => { if (sw.state === 'activated') return res(); sw.addEventListener('statechange', () => { if (['activated', 'redundant'].includes(sw.state)) res(); }); setTimeout(res, 15000); });
+  const state = sw.state;
+  const keys = await caches.keys();
+  const c = keys.length ? await caches.open(keys[0]) : null;
+  const html = await (await fetch('/index.html', { cache: 'reload' })).text();
+  const locals = [...new Set([...html.matchAll(/(?:src|href)="\.\/([^"?#]+)/g)].map(m => '/' + m[1]))];
+  const miss = [];
+  for (const u of locals) if (!c || !(await c.match(u))) miss.push(u);
+  await reg.unregister();
+  for (const k of await caches.keys()) await caches.delete(k);
+  return state === 'activated' && !miss.length ? 'ok' : `SW ${state}; fora do cache: ${miss.join(', ')}`;
 }
