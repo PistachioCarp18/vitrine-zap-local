@@ -8,6 +8,9 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  // v19 r3: todo texto vindo do lojista ou do cliente passa por escape antes de entrar no HTML.
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
   function buildPetMascotSvg() {
     return `<svg viewBox="0 0 92 56" width="88" height="52" fill="none" aria-hidden="true">
       <rect x="2" y="4" width="88" height="48" rx="16" fill="#ECFDF6" stroke="#99F6E4" stroke-width="1.4"/>
@@ -26,7 +29,7 @@
     const petMod = ctx.mechanics['autoship-reminder'];
     const days15 = petMod ? petMod.calculateFoodDurationDays(15, size) : (size === 'Grande' ? 38 : (size === 'Pequeno' ? 120 : 60));
     const titleLabel = profile.petName
-      ? `${profile.petName}${profile.petBreed ? ` (${profile.petBreed})` : ''}`
+      ? `${esc(profile.petName)}${profile.petBreed ? ` (${esc(profile.petBreed)})` : ''}`
       : `Meu Pet • Porte ${size}`;
 
     slotEl.classList.remove('hidden');
@@ -70,7 +73,7 @@
     const size = profile.petSize || 'Médio';
     const petMod = ctx.mechanics['autoship-reminder'];
     const filtered = ctx.petGroomingOnly
-      ? items.filter((i) => /banho|tosa|higiene|spa/i.test(`${i.name} ${i.category}`))
+      ? items.filter((i) => /banho|tosa|higiene|spa/i.test(`${esc(i.name)} ${esc(i.category)}`))
       : items;
     const list = filtered.length ? filtered : items;
 
@@ -83,13 +86,13 @@
       const dispPrice = ctx.petClubActive ? Number((rawPrice * 0.9).toFixed(2)) : rawPrice;
       const kg = activePack && petMod ? petMod.extractKgFromLabel(activePack.label) : null;
       const days = kg && petMod ? petMod.calculateFoodDurationDays(kg, size) : null;
-      const badge = days ? `${activePack.label} • Dura ~${days}d (${size})` : (item.cycleLabel || item.category);
+      const badge = days ? `${esc(activePack.label)} • Dura ~${days}d (${size})` : (item.cycleLabel || item.category);
 
       return `<article class="pet-club-card" data-open-id="${item.id}">
         <div class="pet-club-main">
           <span class="pet-duration-pill">${badge}</span>
-          <h3>${item.name}</h3>
-          <div class="pet-club-sub">${item.description || ''}</div>
+          <h3>${esc(item.name)}</h3>
+          <div class="pet-club-sub">${esc(item.description || '')}</div>
         </div>
         <div class="pet-club-action">
           <strong class="pet-price">${ctx.formatBrl(dispPrice)}</strong>

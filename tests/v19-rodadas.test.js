@@ -73,3 +73,22 @@ test('R2 P2 (C-MOD-1, C-PET-1...): loja com mais de 8 itens mostra a busca em to
     assert.match(css, /:not\(\[data-catalog-size="large"\]\) \.sticky-filter-bar/, f);
   });
 });
+
+test('R3 P1 (C-OFI-3 teclado, C-PET-3/C-MOD-2 leitor de tela): nome do item vira botão focável que abre os detalhes', () => {
+  const app = read('app.js');
+  const i = app.indexOf("grid.querySelectorAll('[data-open-id]').forEach(card => {\n      const title");
+  assert.ok(i > 0, 'realce dos cards no ponto comum aos 7 nichos');
+  const block = app.slice(i, i + 900);
+  assert.match(block, /btn\.className = 'card-open-btn'/);
+  assert.match(block, /aria-label', `Ver detalhes de \$\{item\.name\}`/);
+  assert.match(block, /openItemModal\(item\)/);
+  assert.match(read('styles.css'), /\.card-open-btn:focus-visible \{/);
+});
+
+test('R3 P2 (E-MOD): números do estoque por grade com pelo menos 11px', () => {
+  assert.match(read('styles/admin.css'), /\.biz-stock-cell small \{[^}]*font-size: 0\.75rem/);
+});
+
+test('R3 P2 (E-BAR, E-FLO em Android 360): seletor de cor não encolhe abaixo de 44px', () => {
+  assert.match(read('styles.css'), /\.color-input \{[^}]*flex: 0 0 auto;[^}]*min-width: 56px/);
+});

@@ -1,0 +1,15 @@
+{
+  "_doc": "Funcionalidades que a persona espera (docs/v19/personas.md) e o sistema ainda não tem. Entram como P3 em toda rodada até virarem feature (rodadas 26-30). Fechar = status 'closed' + teste que cobre a feature.",
+  "gaps": [
+    { "id": "G-BAR-LEMBRETE", "persona": "E-BAR", "status": "open", "need": "Lembrar o cliente do horário na véspera, em 1 toque pelo WhatsApp" },
+    { "id": "G-FLO-CARTOES", "persona": "E-FLO", "status": "open", "need": "Imprimir os cartões das entregas do dia" },
+    { "id": "G-LAN-MAISVENDIDOS", "persona": "E-LAN", "status": "open", "need": "Ver os itens mais vendidos da semana para planejar compras" },
+    { "id": "G-MOD-LINKPECA", "persona": "E-MOD", "status": "open", "need": "Mandar o link de uma peça específica no direct" },
+    { "id": "G-OFI-PLACA", "persona": "E-OFI", "status": "open", "need": "Ver o histórico de serviços pela placa do carro" },
+    { "id": "G-PAD-IMPRIMIR", "persona": "E-PAD", "status": "open", "need": "Imprimir a lista de produção do dia para a cozinha" },
+    { "id": "G-PET-BANHO", "persona": "E-PET", "status": "open", "need": "Lembrete de banho recorrente (a cada 15 ou 30 dias)" },
+    { "id": "G-BAR-REPETIR", "persona": "C-BAR-2", "status": "open", "need": "Remarcar com o mesmo barbeiro do último corte" },
+    { "id": "G-FLO-CARTAO", "persona": "C-FLO-1", "status": "open", "need": "Ver como fica o cartão antes de enviar" },
+    { "id": "G-LAN-ETA", "persona": "C-LAN-1", "status": "open", "need": "Saber o tempo estimado até o lanche chegar antes de pedir" }
+  ]
+}

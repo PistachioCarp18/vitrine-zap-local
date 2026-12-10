@@ -8,6 +8,9 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  // v19 r3: todo texto vindo do lojista ou do cliente passa por escape antes de entrar no HTML.
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
   const DEFAULT_SCHEDULE = ['09:30', '11:00', '14:30', '15:30', '17:00', '18:30', '19:30'];
 
   function computeFilteredSlots({ dayIso, todayIso, openHour = '09:00', closeHour = '20:00', nowMinutes = 630, barber = 'Todos', holidayDates = [] }) {
@@ -69,7 +72,7 @@
             </label>
             <label class="barb-field">2. Dia (Fuso Local)
               <select id="barb-day-select" class="barb-select">
-                ${days.map((d) => `<option value="${d.iso}" ${d.iso === activeDay ? 'selected' : ''}>${d.label} (${d.iso.slice(5).split('-').reverse().join('/')})</option>`).join('')}
+                ${days.map((d) => `<option value="${d.iso}" ${d.iso === activeDay ? 'selected' : ''}>${esc(d.label)} (${d.iso.slice(5).split('-').reverse().join('/')})</option>`).join('')}
               </select>
             </label>
           </div>
@@ -113,8 +116,8 @@
     gridEl.innerHTML = items.map((item) => `
       <article class="barb-row-card" data-open-id="${item.id}">
         <div class="barb-row-info">
-          <h3>${item.name}</h3>
-          <div class="barb-row-meta">${item.prepTime || '40 min'} • ${item.barber || 'Equipe'}</div>
+          <h3>${esc(item.name)}</h3>
+          <div class="barb-row-meta">${esc(item.prepTime || '40 min')} • ${item.barber || 'Equipe'}</div>
         </div>
         <div class="barb-row-cta">
           <strong class="barb-price">${ctx.formatBrl(item.price)}</strong>

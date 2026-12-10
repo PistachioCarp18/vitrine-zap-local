@@ -8,6 +8,9 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  // v19 r3: todo texto vindo do lojista ou do cliente passa por escape antes de entrar no HTML.
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
   function renderContext(slotEl, ctx) {
     const cats = [...new Set((ctx.items || []).map((i) => i.category).filter(Boolean))].slice(0, 3);
     const activeSec = ctx.activeSpySec || cats[0] || '';
@@ -21,7 +24,7 @@
           <div>
             <div class="lanch-combo-eyebrow">Frete grátis acima de ${ctx.formatBrl(freeThreshold)}</div>
             <h2>Monte seu Combo em 1 Toque</h2>
-            <div class="lanch-combo-sub">${comboItem ? `${comboItem.name} • 25–35 min` : 'Preparo na chapa na hora'}</div>
+            <div class="lanch-combo-sub">${comboItem ? `${esc(comboItem.name)} • 25–35 min` : 'Preparo na chapa na hora'}</div>
           </div>
           ${comboItem ? `<button type="button" id="lanch-hero-combo-btn" class="lanch-combo-btn">+ ${ctx.formatBrl(comboItem.price)}</button>` : ''}
         </div>
@@ -63,14 +66,14 @@
         return `<article class="lanch-card" data-open-id="${item.id}">
           <div class="food-card-info">
             ${item.badge ? `<span class="food-badge">${item.badge}</span>` : ''}
-            <h3>${item.name}</h3>
-            <p class="food-desc">${item.description || ''}</p>
+            <h3>${esc(item.name)}</h3>
+            <p class="food-desc">${esc(item.description || '')}</p>
             <strong class="lanch-price">${ctx.formatBrl(item.price)}</strong>
           </div>
           <div class="lanch-thumb-box">
-            ${item.photoDataUrl ? `<img src="${item.photoDataUrl}" alt="${item.name}" />` : art}
+            ${item.photoDataUrl ? `<img src="${item.photoDataUrl}" alt="${esc(item.name)}" />` : art}
             <div class="food-add-overlay">
-              <button type="button" class="mini-add-btn add-btn" data-id="${item.id}" aria-label="Adicionar ${item.name}">+</button>
+              <button type="button" class="mini-add-btn add-btn" data-id="${item.id}" aria-label="Adicionar ${esc(item.name)}">+</button>
             </div>
           </div>
         </article>`;

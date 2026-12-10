@@ -1744,6 +1744,21 @@
       });
     });
 
+    // v19 r3: teclado e leitor de tela. O card inteiro so responde a toque/mouse; o nome do item
+    // vira um botao focavel que abre os detalhes (vale para as 7 homes e o layout generico).
+    grid.querySelectorAll('[data-open-id]').forEach(card => {
+      const title = card.querySelector('h3, h4, [class*="-name"], [class*="-title"]');
+      const item = (state.items || []).find(i => i.id === card.dataset.openId);
+      if (!title || !item || title.querySelector('.card-open-btn')) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'card-open-btn';
+      btn.setAttribute('aria-label', `Ver detalhes de ${item.name}`);
+      while (title.firstChild) btn.appendChild(title.firstChild);
+      title.appendChild(btn);
+      btn.addEventListener('click', (e) => { e.stopPropagation(); openItemModal(item); });
+    });
+
     grid.querySelectorAll('[data-open-id]').forEach(card => {
       card.addEventListener('click', (e) => {
         if (e.target.closest('button')) return;

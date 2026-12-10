@@ -8,6 +8,9 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  // v19 r3: todo texto vindo do lojista ou do cliente passa por escape antes de entrar no HTML.
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
   function buildOvenArtSvg() {
     return `<svg viewBox="0 0 112 56" width="106" height="52" fill="none" aria-hidden="true">
       <rect x="4" y="6" width="104" height="44" rx="8" fill="#3C2D20" stroke="#785A3C" stroke-width="1.4"/>
@@ -65,7 +68,7 @@
   function renderCatalog(gridEl, items, ctx) {
     const mode = ctx.padariaMode || 'agora';
     const filtered = mode === 'encomenda'
-      ? items.filter((i) => /bolo|cesta|torta|encomenda|festa/i.test(`${i.name} ${i.category} ${i.yieldLabel || ''}`))
+      ? items.filter((i) => /bolo|cesta|torta|encomenda|festa/i.test(`${esc(i.name)} ${esc(i.category)} ${esc(i.yieldLabel || '')}`))
       : items;
     const list = filtered.length ? filtered : items;
 
@@ -74,8 +77,8 @@
       <article class="pad-lousa-row" data-open-id="${item.id}">
         <div class="pad-lousa-info">
           <span class="pad-lousa-tag">${mode === 'encomenda' ? 'Sob encomenda • Sinal 50%' : (item.badge || 'Balcão hoje')}</span>
-          <h3>${item.name}</h3>
-          <div class="pad-lousa-yield">${item.yieldLabel || item.category} • ${item.prepTime || 'Fornada do dia'}</div>
+          <h3>${esc(item.name)}</h3>
+          <div class="pad-lousa-yield">${esc(item.yieldLabel || item.category)} • ${esc(item.prepTime || 'Fornada do dia')}</div>
         </div>
         <div class="pad-lousa-cta">
           <strong class="pad-price">${ctx.formatBrl(item.price)}</strong>

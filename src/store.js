@@ -279,14 +279,14 @@
     function loadCustomerProfile() {
       try {
         const raw = storageAdapter.getItem(customerKey);
-        return raw ? JSON.parse(raw) : { name: '', phone: '', address: '', petName: '', petSize: 'Médio' };
+        return raw ? sanitizeUntrusted(JSON.parse(raw)) : { name: '', phone: '', address: '', petName: '', petSize: 'Médio' };
       } catch {
         return { name: '', phone: '', address: '', petName: '', petSize: 'Médio' };
       }
     }
 
     function saveCustomerProfile(profile) {
-      storageAdapter.setItem(customerKey, JSON.stringify(profile));
+      storageAdapter.setItem(customerKey, JSON.stringify(sanitizeUntrusted(profile)));
     }
 
     // Carrinho salvo por loja: sem storeId usa a chave antiga (compatibilidade).

@@ -8,6 +8,9 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  // v19 r3: todo texto vindo do lojista ou do cliente passa por escape antes de entrar no HTML.
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
   const OCCASIONS = ['Todas', 'Romântico', 'Aniversário', 'Agradecimento'];
 
   function computeFloralCutoffStatus(demoMode = true, now = new Date()) {
@@ -23,7 +26,7 @@
     const activeOcc = ctx.activeOccasion || 'Todas';
     const { cutoffText } = computeFloralCutoffStatus(ctx.demoMode);
     const holidayLabel = ctx.holidayInfo?.nextHoliday
-      ? `Próx. data: ${ctx.holidayInfo.nextHoliday.name}`
+      ? `Próx. data: ${esc(ctx.holidayInfo.nextHoliday.name)}`
       : 'Cartão impresso grátis';
 
     slotEl.classList.remove('hidden');
@@ -58,12 +61,12 @@
       const art = !item.photoDataUrl && ctx.renderRichItemArt ? ctx.renderRichItemArt('floricultura', item) : '';
       return `<article class="flo-card ${isHero ? 'is-hero' : ''}" data-open-id="${item.id}">
         <div class="flo-art-stage">
-          ${item.photoDataUrl ? `<img src="${item.photoDataUrl}" alt="${item.name}" />` : art}
+          ${item.photoDataUrl ? `<img src="${item.photoDataUrl}" alt="${esc(item.name)}" />` : art}
         </div>
         <div class="flo-body">
           <div>
-            <span class="flo-kicker">${item.yieldLabel || item.category}</span>
-            <h3>${item.name}</h3>
+            <span class="flo-kicker">${esc(item.yieldLabel || item.category)}</span>
+            <h3>${esc(item.name)}</h3>
           </div>
           <div class="flo-foot">
             <strong class="flo-price">${ctx.formatBrl(item.price)}</strong>

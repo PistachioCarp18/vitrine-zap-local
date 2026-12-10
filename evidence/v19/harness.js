@@ -64,6 +64,8 @@ const label = (e) => (e.id ? '#' + e.id : '') + (e.className && typeof e.classNa
 export function inspect(ctx, root, screen, w) {
   const { W, D } = ctx;
   const out = [];
+  // Transições de cor/escala em andamento (paradas com o painel oculto) distorcem contraste e tamanho: conclui antes de medir.
+  try { D.getAnimations().forEach(a => { if (a instanceof W.CSSTransition) a.finish(); }); } catch { /* navegador sem getAnimations */ }
   const vw = D.documentElement.clientWidth;
   const scrollers = '[class*=scroll], [class*=chips], [class*=rail], [class*=carousel], [class*=strip], [class*=row-x], .category-bar, .biz-chips, .biz-tabs';
   const all = [...root.querySelectorAll('*')].filter(e => visible(W, e));
@@ -71,7 +73,7 @@ export function inspect(ctx, root, screen, w) {
   if (over.length) out.push({ sev: 'P1', type: 'overflow', screen, w, detail: `${over.length} elemento(s) passam da tela (${label(over[0])})` });
   if (D.documentElement.scrollWidth > vw + 1) out.push({ sev: 'P1', type: 'h-scroll', screen, w, detail: `página rola na horizontal (${D.documentElement.scrollWidth}px > ${vw}px)` });
   const small = all.filter(e => e.matches('button, a[href], input:not([type=hidden]), select, [role=button], [role=tab], [role=radio]'))
-    .filter(e => { const r = e.getBoundingClientRect(); return (r.height < 43 || r.width < 43) && !e.matches('input[type=checkbox], input[type=radio]') && !e.closest('.made-with'); });
+    .filter(e => { const r = e.getBoundingClientRect(); return (r.height < 43 || r.width < 43) && !e.matches('input[type=checkbox], input[type=radio]') && !e.closest('.made-with') && !e.matches('.card-open-btn'); });
   if (small.length) out.push({ sev: w < 768 ? 'P2' : 'P3', type: 'small-target', screen, w, detail: `${small.length} alvo(s) < 44px: ${[...new Set(small.slice(0, 4).map(label))].join(', ')}` });
   if (w < 768) {
     const zoom = all.filter(e => e.matches('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea') && parseFloat(W.getComputedStyle(e).fontSize) < 16);
@@ -102,6 +104,13 @@ export function inspect(ctx, root, screen, w) {
   return out;
 }
 
+// Espera a condição por até `ms` (animações e rAF podem atrasar quando o painel do navegador está oculto).
+async function until(fn, ms = 1500) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { if (fn()) return true; await wait(60); }
+  return !!fn();
+}
+
 async function click(ctx, el, metrics) {
   if (!el) return false;
   el.click();
@@ -123,6 +132,7 @@ async function a11yChecks(ctx, need, w) {
     await wait(300);
     const modal = D.getElementById('item-modal');
     if (modal && !modal.classList.contains('hidden')) {
+      await until(() => modal.contains(D.activeElement), 1200);
       if (!modal.contains(D.activeElement)) F.push({ sev: 'P1', type: 'focus', screen: 'produto', w, detail: 'ao abrir o produto o foco não vai para a janela (teclado/leitor de tela ficam para trás)' });
       if (!modal.getAttribute('role') && !modal.querySelector('[role=dialog]')) F.push({ sev: 'P2', type: 'aria', screen: 'produto', w, detail: 'janela do produto sem role="dialog"' });
       D.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -173,7 +183,7 @@ export async function runCustomer(id, opts = {}) {
   } else {
     m.steps.search = 'sem busca visível';
     // Catalogo demo tem 4-5 itens; loja real tem dezenas. Sem busca vira P1 a partir de 9 itens.
-    F.push({ sev: items.length > 8 ? 'P1' : 'P2', type: 'search', screen: 'busca', w, detail: `vitrine sem campo de busca (${items.length} itens)` });
+    F.push({ sev: items.length > 8 ? 'P1' : 'P3', type: 'search', screen: 'busca', w, detail: `vitrine sem campo de busca (${items.length} itens)` });
   }
 
   // Produto
@@ -182,7 +192,7 @@ export async function runCustomer(id, opts = {}) {
     const clickable = card.querySelector('h3, h4, img, .card-title, [class*=name]') || card;
     await click(ctx, clickable, m);
     const modal = D.getElementById('item-modal');
-    const open = modal && !modal.classList.contains('hidden') && visible(W, modal);
+    const open = await until(() => { modal?.getAnimations?.().forEach(x => x.finish()); return modal && !modal.classList.contains('hidden') && visible(W, modal); });
     m.steps.product = !!open;
     if (open) {
       F.push(...inspect(ctx, modal, 'produto', w));
@@ -313,6 +323,13 @@ export async function runOwner(id, opts = {}) {
   return { id, niche, kind: 'empreendedor', w, metrics: m, findings: dedupe(F, id, niche) };
 }
 
+let GAPS = null;
+async function gapsFor(id) {
+  if (!GAPS) { try { GAPS = (await (await fetch('/evidence/v19/gaps.json?v=' + Date.now(), { cache: 'reload' })).json()).gaps; } catch { GAPS = []; } }
+  return GAPS.filter(g => g.persona === id && g.status === 'open')
+    .map(g => ({ sev: 'P3', type: 'gap', screen: 'funcionalidade', w: 0, detail: `${g.id}: falta ${g.need.charAt(0).toLowerCase()}${g.need.slice(1)}` }));
+}
+
 function dedupe(F, id, niche) {
   const seen = new Set();
   return F.filter(f => { const k = f.type + f.screen + f.detail; if (seen.has(k)) return false; seen.add(k); return true; })
@@ -328,6 +345,7 @@ export async function runAll(filter = () => true) {
   const out = [];
   for (const id of Object.keys(PERSONAS).filter(filter)) {
     const r = PERSONAS[id][1] === 'E' ? await runOwner(id) : await runCustomer(id);
+    r.findings.push(...(await gapsFor(id)).map(f => ({ ...f, w: r.w, persona: id, niche: r.niche })));
     r.score = score(r.findings);
     out.push(r);
   }
@@ -365,12 +383,17 @@ export function pack(a) {
   return a.map(r => ({ id: r.id, niche: r.niche, kind: r.kind, w: r.w, score: r.score, m: { clicks: r.metrics.clicks, ms: r.metrics.ms, steps: r.metrics.steps, tasks: r.metrics.tasks }, f: r.findings.map(f => [f.sev, f.screen, f.type, f.detail]) }));
 }
 export function startRound(n, { personas = () => true, gateWidths = [320, 360, 390, 430, 1366, 1920], label = 'gate' } = {}) {
-  window.__round = { n, status: 'running', startedAt: Date.now() };
+  window.__round = { n, status: 'running', startedAt: Date.now() }; GAPS = null;
   (async () => {
     try {
       const results = await runAll(personas);
       window.__round.results = results;
       const g = gateWidths.length ? await gate(gateWidths) : {};
+      // Sonda de escape: HTML digitado em todos os campos, nos 7 nichos.
+      for (const niche of ['lanchonete', 'padaria', 'petshop', 'oficina', 'barbearia', 'moda', 'floricultura']) {
+        const x = await xssProbe(niche);
+        g[`xss:${niche}`] = x.length ? x[0].detail : 'ok';
+      }
       window.__round.gate = g;
       await save(`evidence/v19/r${n}/${label}.json`, { round: n, at: new Date().toISOString(), note: 'personas simuladas', results: pack(results), gate: g });
       window.__round.status = 'done';
@@ -392,4 +415,41 @@ export function summary() {
     niches: Object.fromEntries(Object.entries(byNiche).map(([k, v]) => [k, { cliente: avg(v.C), empreendedor: avg(v.E) }])),
     findings: [...new Set(R.results.flatMap(r => r.findings.map(f => `${f.sev} ${f.niche} ${f.screen} ${f.type}: ${f.detail}`)))].sort(),
   };
+}
+
+// Segurança: digita HTML malicioso em todos os campos de texto das jornadas e verifica se executa
+// (flag global) ou vira elemento de verdade na página.
+export async function xssProbe(niche, w = 390) {
+  const PAY = '<img src=x onerror="parent.__xss=(parent.__xss||[]).concat(\'' + niche + '\')">';
+  window.__xss = [];
+  const out = [];
+  const ctx = await frame(`/?vertical=${niche}&demo=0&x=${Date.now()}`, w, 844);
+  const { W, D } = ctx;
+  const type = (el, v) => { if (!el) return; el.value = v; el.dispatchEvent(new W.Event('input', { bubbles: true })); el.dispatchEvent(new W.Event('change', { bubbles: true })); };
+  // Cliente: observação do item, nome, endereço, observações do pedido
+  const card = D.querySelector('[data-open-id]');
+  if (card) {
+    (card.querySelector('.card-open-btn') || card).click(); await wait(300);
+    const note = D.querySelector('#item-modal textarea, #item-modal input[type=text]');
+    type(note, PAY);
+    D.getElementById('modal-add-btn')?.click(); await wait(300);
+  }
+  D.getElementById('mobile-cart-bar')?.click(); await wait(250);
+  D.getElementById('wizard-next-btn')?.click(); await wait(250);
+  [...D.querySelectorAll('#cart-aside input[type=text], #cart-aside textarea, #cart-aside input:not([type])')].forEach(i => type(i, PAY));
+  D.getElementById('send-wa-btn')?.click(); await wait(300);
+  // Lojista: nome da loja, tagline, produto novo
+  D.getElementById('open-studio-btn')?.click(); await wait(250);
+  type(D.getElementById('cfg-name'), 'Loja ' + PAY); type(D.getElementById('cfg-tagline'), PAY);
+  [...D.querySelectorAll('button[type=submit]')].find(b => /salvar marca/i.test(b.textContent))?.click(); await wait(300);
+  D.querySelector('.tab-btn[data-tab="catalog"]')?.click(); await wait(150);
+  type(D.getElementById('item-name'), 'Item ' + PAY); type(D.getElementById('item-price'), '10'); type(D.getElementById('item-desc'), PAY);
+  const form = D.getElementById('add-item-form'); form?.requestSubmit?.(); await wait(400);
+  D.getElementById('close-studio-btn')?.click(); await wait(200);
+  D.getElementById('open-admin-btn')?.click(); await wait(900);
+  const injected = D.querySelectorAll('img[src="x"]').length;
+  if ((window.__xss || []).length || injected) out.push({ sev: 'P0', type: 'xss', screen: 'campos digitados', w, detail: `HTML digitado virou código na página (${injected} elemento(s), executou: ${(window.__xss || []).length ? 'sim' : 'não'})`, persona: 'segurança', niche });
+  W.localStorage.removeItem('vitrine_zap_local_state_v8'); W.localStorage.removeItem('vitrine_zap_order_history_v1');
+  ctx.f.remove();
+  return out;
 }

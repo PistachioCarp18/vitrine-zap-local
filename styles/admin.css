@@ -167,7 +167,7 @@ body.admin-lock { overflow: hidden; }
 .biz-stock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
 .biz-stock-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border-radius: var(--radius-sm); border: 1px solid var(--hairline); font-weight: 700; font-size: 0.82rem; }
 .biz-stock-cell .text-input { width: 100%; min-height: 44px; text-align: center; font-size: 16px; }
-.biz-stock-cell small { color: var(--text-muted); font-weight: 600; }
+.biz-stock-cell small { color: var(--text-muted); font-weight: 600; font-size: 0.75rem; }
 .biz-stock-cell.is-low { border-color: #FDA29B; background: #FEF3F2; }
 
 .footer-owner-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }

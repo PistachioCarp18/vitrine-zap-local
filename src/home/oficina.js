@@ -8,6 +8,9 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  // v19 r3: todo texto vindo do lojista ou do cliente passa por escape antes de entrar no HTML.
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
   function buildWorkshopBaySvg() {
     return `<svg viewBox="0 0 132 56" width="126" height="54" fill="none" aria-hidden="true">
       <rect x="2" y="4" width="128" height="48" rx="6" fill="#F0F9FF" stroke="#BAE6FD" stroke-width="1.2"/>
@@ -94,9 +97,9 @@
         <div class="ofi-service-main">
           <div class="ofi-service-meta">
             <span class="ofi-traffic-dot" aria-hidden="true"></span>
-            <span class="ofi-sev-label">${sev.label} • ${item.prepTime || '45 min'}</span>
+            <span class="ofi-sev-label">${esc(sev.label)} • ${esc(item.prepTime || '45 min')}</span>
           </div>
-          <h3>${item.name}</h3>
+          <h3>${esc(item.name)}</h3>
           <p class="ofi-service-sub">Faixa est. ${ctx.formatBrl(minEst)}–${ctx.formatBrl(maxEst)} • Garantia 6m</p>
         </div>
         <div class="ofi-service-side">

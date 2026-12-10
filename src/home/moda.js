@@ -8,6 +8,9 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  // v19 r3: todo texto vindo do lojista ou do cliente passa por escape antes de entrar no HTML.
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
   const SIZES_RAIL = ['Todos', 'P', 'M', 'G', 'GG'];
 
   function renderContext(slotEl, ctx) {
@@ -63,12 +66,12 @@
 
       return `<article class="moda-look-card ${hasMySize ? '' : 'is-size-out'}" data-open-id="${item.id}">
         <div class="moda-look-art">
-          ${item.photoDataUrl ? `<img src="${item.photoDataUrl}" alt="${item.name}" />` : art}
+          ${item.photoDataUrl ? `<img src="${item.photoDataUrl}" alt="${esc(item.name)}" />` : art}
           ${dotsHtml}
         </div>
         <div class="moda-look-body">
-          <span class="moda-look-cat">${item.category} • ${hasMySize ? 'Em estoque' : `Sem tam. ${activeSize}`}</span>
-          <h3>${item.name}</h3>
+          <span class="moda-look-cat">${esc(item.category)} • ${hasMySize ? 'Em estoque' : `Sem tam. ${activeSize}`}</span>
+          <h3>${esc(item.name)}</h3>
           <strong class="moda-price">${ctx.formatBrl(item.price)}</strong>
         </div>
         <button type="button" class="moda-look-cta add-btn" data-id="${item.id}">${activeSize !== 'Todos' && hasMySize ? `Adicionar (${activeSize})` : 'Adicionar'}</button>
