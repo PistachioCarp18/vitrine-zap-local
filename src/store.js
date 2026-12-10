@@ -13,6 +13,9 @@
   const UNSAFE_MARKUP_CHARS = /[<>"`]/g;
   const SAFE_IMAGE_DATA_URL = /^data:image\/(png|jpe?g|webp|gif|avif);base64,[A-Za-z0-9+/=]+$/;
 
+  const RETENTION_DAYS = 180;
+  const PII_FIELDS = ['customerPhone', 'address', 'vehiclePlate', 'vehicleModel', 'vehicleSymptom', 'notes', 'petName', 'cakeMessage', 'customer'];
+
   function sanitizeUntrusted(value, key = '') {
     if (typeof value === 'string') {
       if (key === 'photoDataUrl') return SAFE_IMAGE_DATA_URL.test(value) ? value : '';
@@ -28,6 +31,32 @@
       return out;
     }
     return value;
+  }
+
+  // "Repetir pedido": o carrinho salvo e so uma intencao. Preco, extras e disponibilidade vem do
+  // catalogo atual (o lojista pode ter mudado preco ou pausado o item desde entao).
+  function reconcileCart(savedItems, catalogItems) {
+    const byId = new Map((catalogItems || []).map(i => [i.id, i]));
+    const items = [];
+    const dropped = [];
+    let repriced = 0;
+    (Array.isArray(savedItems) ? savedItems : []).forEach(saved => {
+      const current = byId.get(saved && saved.id);
+      if (!current || current.paused) { dropped.push((saved && saved.name) || '?'); return; }
+      let price = Number(current.price || 0);
+      if (saved.selectedPack) {
+        const pack = (current.packOptions || []).find(p => p.label === saved.selectedPack);
+        if (!pack) { dropped.push(saved.name || current.name); return; }
+        price = Number(pack.price || 0);
+      }
+      const extrasById = new Map((current.extras || []).map(e => [e.id, e]));
+      const selectedExtras = (saved.selectedExtras || []).map(e => extrasById.get(e.id)).filter(Boolean).map(e => ({ ...e }));
+      const oldExtras = (saved.selectedExtras || []).reduce((s, e) => s + Number(e.price || 0), 0);
+      const newExtras = selectedExtras.reduce((s, e) => s + Number(e.price || 0), 0);
+      if (price !== Number(saved.price || 0) || oldExtras !== newExtras) repriced += 1;
+      items.push({ ...current, cartKey: saved.cartKey, qty: Math.max(1, Number(saved.qty || 1)), selectedPack: saved.selectedPack || '', selectedVariant: saved.selectedVariant || '', itemNote: saved.itemNote || '', selectedExtras, price });
+    });
+    return { items, dropped, repriced };
   }
 
   function escapeHtml(value) {
@@ -116,7 +145,7 @@
   // v18: pedido compacto para o link "registrar na Gestao" enviado ao lojista pelo WhatsApp.
   const ORDER_IMPORT_FIELDS = ['id', 'storeId', 'createdAt', 'customerName', 'customerPhone', 'paymentMethod',
     'deliveryMode', 'address', 'itemCount', 'total', 'scheduleDate', 'scheduleWindow', 'cakeMessage',
-    'payDeposit50', 'petName', 'petSize', 'petRemindDays', 'vehicleModel', 'vehiclePlate', 'vehicleSymptom', 'notes'];
+    'payDeposit50', 'petName', 'petSize', 'petRemindDays', 'vehicleModel', 'vehiclePlate', 'vehicleSymptom', 'notes', 'afterHours', 'opensAt'];
 
   function encodeOrderImport(order) {
     const compact = {};
@@ -237,7 +266,8 @@
     function loadState(fallbackPreset) {
       try {
         const raw = storageAdapter.getItem(stateKey);
-        if (raw) return JSON.parse(raw);
+        // Estado salvo pode vir de versoes antigas ou de backup importado: tratar como nao-confiavel.
+        if (raw) return sanitizeUntrusted(JSON.parse(raw));
       } catch { /* fallback */ }
       return JSON.parse(JSON.stringify(fallbackPreset));
     }
@@ -259,21 +289,25 @@
       storageAdapter.setItem(customerKey, JSON.stringify(profile));
     }
 
-    function saveLastCart(items) {
-      storageAdapter.setItem(lastOrderKey, JSON.stringify(items || []));
+    // Carrinho salvo por loja: sem storeId usa a chave antiga (compatibilidade).
+    const lastCartKey = (storeId) => (storeId ? `${lastOrderKey}_${storeId}` : lastOrderKey);
+
+    function saveLastCart(items, storeId) {
+      storageAdapter.setItem(lastCartKey(storeId), JSON.stringify(items || []));
     }
 
-    function loadLastCart() {
+    function loadLastCart(storeId) {
       try {
-        const raw = storageAdapter.getItem(lastOrderKey);
-        return raw ? JSON.parse(raw) : [];
+        const raw = storageAdapter.getItem(lastCartKey(storeId));
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? sanitizeUntrusted(parsed) : [];
       } catch {
         return [];
       }
     }
 
-    function getLastOrder() {
-      return { items: loadLastCart(), record: loadHistory()[0] || null };
+    function getLastOrder(storeId) {
+      return { items: loadLastCart(storeId), record: loadHistory(storeId ? { storeId } : {})[0] || null };
     }
 
     function loadAllHistory() {
@@ -335,13 +369,53 @@
     }
 
     // Importa pedido recebido por link; idempotente pelo id (o lojista pode tocar no link mais de uma vez).
-    function importOrder(order) {
+    // opts.storeId = loja configurada no aparelho do lojista (o link nao carrega a loja do cliente).
+    function importOrder(order, opts = {}) {
       const list = loadAllHistory();
       const existing = list.find(o => o.id === order.id);
       if (existing) return { created: false, order: existing };
       const record = { createdAt: new Date().toISOString(), ...order };
+      if (opts.storeId) {
+        record.sourceStoreId = order.storeId || '';
+        record.storeId = opts.storeId;
+      }
       storageAdapter.setItem(historyKey, JSON.stringify([record, ...list].slice(0, 300)));
       return { created: true, order: record };
+    }
+
+    // LGPD (minimizacao/retencao): apos RETENTION_DAYS o pedido mantem valores e itens para os
+    // relatorios, mas perde o que identifica a pessoa. Roda ao abrir o app; idempotente.
+    function applyRetention(now = Date.now()) {
+      const cutoff = now - RETENTION_DAYS * 86400000;
+      let changed = 0;
+      const list = loadAllHistory().map(o => {
+        if (o.anonymized || !o.createdAt || new Date(o.createdAt).getTime() >= cutoff) return o;
+        changed += 1;
+        const out = { ...o, anonymized: true };
+        PII_FIELDS.forEach(k => { delete out[k]; });
+        out.customerName = o.customerName ? `${String(o.customerName).trim().charAt(0).toUpperCase()}.` : '';
+        if (Array.isArray(o.items)) out.items = o.items.map(i => ({ ...i, note: '' }));
+        return out;
+      });
+      if (changed) storageAdapter.setItem(historyKey, JSON.stringify(list));
+      return changed;
+    }
+
+    // Botao "Apagar meus dados" do cliente: remove perfil, ultimo carrinho e os pedidos feitos
+    // neste aparelho. Pedidos importados pelo lojista (imported: true) sao dados da loja e ficam.
+    function forgetCustomerData() {
+      storageAdapter.setItem(historyKey, JSON.stringify(loadAllHistory().filter(o => o.imported)));
+      const cartKeys = [lastOrderKey];
+      if (typeof storageAdapter.length === 'number' && storageAdapter.key) {
+        for (let i = 0; i < storageAdapter.length; i += 1) {
+          const k = storageAdapter.key(i);
+          if (k && k.startsWith(`${lastOrderKey}_`)) cartKeys.push(k);
+        }
+      }
+      [customerKey, ...cartKeys].forEach(k => {
+        if (storageAdapter.removeItem) storageAdapter.removeItem(k);
+        else storageAdapter.setItem(k, '');
+      });
     }
 
     function clearHistory() {
@@ -374,6 +448,8 @@
       importOrder,
       updateOrder,
       clearHistory,
+      applyRetention,
+      forgetCustomerData,
       getDailySummary,
       loadAdminData,
       saveAdminData,
@@ -388,6 +464,7 @@
     exportOrdersCsv,
     escapeHtml,
     sanitizeUntrusted,
+    reconcileCart,
     encodeOrderImport,
     decodeOrderImport,
     localIsoDate,

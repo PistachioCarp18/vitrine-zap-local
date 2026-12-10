@@ -489,6 +489,9 @@ button, .btn, .pill-btn, .seg-btn, .pay-pill, .qty-btn, .pack-chip, .slot-chip, 
 .domain-block { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--brand-border-tint); background: var(--brand-surface-tint); border-radius: var(--radius-sm); }
 .domain-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .field-label { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
+.privacy-note { margin: 2px 0 6px; font-size: 0.75rem; line-height: 1.4; color: var(--text-muted); display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
+.privacy-forget-btn { min-height: 44px; padding: 0 4px; background: none; border: 0; color: var(--text-primary); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.privacy-forget-btn:focus-visible { outline: 2px solid var(--brand-primary, currentColor); outline-offset: 2px; border-radius: 4px; }
 .field-label-text { display: block; font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
 .quick-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
 .quick-tag-btn { border: 1px solid var(--hairline); background: var(--surface-card); color: var(--text-primary); border-radius: 99px; min-height: 44px; padding: 4px 12px; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
@@ -966,4 +969,9 @@ button, .btn, .pill-btn, .seg-btn, .pay-pill, .qty-btn, .pack-chip, .slot-chip, 
   .item-modal.pdp-fullpage { max-width: 640px; max-height: 92dvh; border-radius: 16px; top: 50%; bottom: auto; left: 50%; right: auto; }
 }
 
-
+/* v19: Pedir de novo */
+.reorder-banner { margin-top: 12px; }
+.reorder-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px 10px 14px; border: 1px solid var(--hairline); border-radius: 12px; background: var(--surface-card, #fff); color: var(--text-primary); }
+.reorder-text { min-width: 0; font-size: 0.85rem; line-height: 1.35; }
+.reorder-text span { display: block; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reorder-card .btn { flex-shrink: 0; min-height: 44px; }

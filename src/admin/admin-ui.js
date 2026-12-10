@@ -88,6 +88,7 @@
     function orderDetails(o) {
       const v = vertical();
       const bits = [];
+      if (o.afterHours) bits.push(`<strong>Feito com a loja fechada</strong>${o.opensAt ? ' — atender a partir das ' + esc(o.opensAt) : ''}`);
       if (v === 'oficina') {
         if (o.vehiclePlate) bits.push(`<span class="biz-plate">${esc(o.vehiclePlate)}</span>`);
         if (o.vehicleModel) bits.push(esc(o.vehicleModel));

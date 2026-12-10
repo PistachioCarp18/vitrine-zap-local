@@ -271,6 +271,7 @@
     vehiclePlate = '',
     vehicleSymptom = '',
     adminImportUrl = '',
+    closedOpensAt = '',
   }) {
     const targetPhone = normalizeBrPhone(storeWhatsapp);
     if (!targetPhone) throw new Error('WhatsApp da loja invalido.');
@@ -292,7 +293,10 @@
       ? headerMap['service-quote']
       : (headerMap[domainMode] || `*NOVO PEDIDO - ${storeName}*`);
 
-    const lines = [header, '', `*Cliente:* ${customerName || 'Nao informado'}`];
+    const lines = [header];
+    // v19: pedido imediato fora do horario — o lojista ve logo no topo que nao e para agora.
+    if (closedOpensAt) lines.push(`⏰ *Feito com a loja fechada* — atender a partir das ${closedOpensAt}`);
+    lines.push('', `*Cliente:* ${customerName || 'Nao informado'}`);
     if (customerPhone) lines.push(`*Contato:* ${customerPhone}`);
 
     if (domainMode === 'scheduled-order' || domainMode === 'floral-scheduled' || domainMode === 'service-booking') {

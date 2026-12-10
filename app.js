@@ -56,7 +56,7 @@
     resolveActiveMechanics,
     loadMechanicsOnDemand,
   } = window.VitrineMechanicsRegistry;
-  const { createStore, decodeStoreConfig, parseBrandUrlParams, exportOrdersCsv, escapeHtml, encodeOrderImport, decodeOrderImport } = window.VitrineStore;
+  const { createStore, decodeStoreConfig, parseBrandUrlParams, exportOrdersCsv, escapeHtml, encodeOrderImport, decodeOrderImport, sanitizeUntrusted, reconcileCart } = window.VitrineStore;
   const { NICHE_PRESETS } = window.VitrinePresets;
 
   window.VitrineMechanics = window.VitrineMechanics || {};
@@ -1017,17 +1017,10 @@
           </div>
         </div>`;
       slot.querySelector('#pet-quick-repeat-btn').addEventListener('click', () => {
-        const last = store.getLastOrder();
-        if (!last.items || !last.items.length) {
-          const defaultItem = state.items[0];
-          if (defaultItem) addItemToCart(defaultItem, 1, [], '', '', (defaultItem.packOptions || [])[2]);
-          showToast('Combo padrão do Pet adicionado!');
-        } else {
-          cart = JSON.parse(JSON.stringify(last.items));
-          renderCatalog();
-          renderCart();
-          showToast('Último pedido do seu Pet carregado!');
-        }
+        if (store.loadLastCart(currentStoreId()).length) { repeatLastOrder(); return; }
+        const defaultItem = state.items[0];
+        if (defaultItem) addItemToCart(defaultItem, 1, [], '', '', (defaultItem.packOptions || [])[2]);
+        showToast('Combo padrão do Pet adicionado!');
         openCartDrawer();
       });
       slot.querySelector('#pet-club-toggle').addEventListener('click', () => {
@@ -1446,6 +1439,13 @@
     if (profile.address) document.getElementById('cust-address').value = profile.address;
   }
 
+  function forgetCustomerData() {
+    if (!window.confirm('Apagar seus dados e pedidos salvos neste aparelho? Isso não pode ser desfeito.')) return;
+    store.forgetCustomerData();
+    ['cust-name', 'cust-phone', 'cust-address'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    showToast('Seus dados foram apagados deste aparelho.');
+  }
+
   function persistCustomerProfile() {
     const petNameEl = document.getElementById('pet-name');
     const petSizeEl = document.getElementById('pet-size');
@@ -1853,7 +1853,45 @@
     return { totals, applied, freeProg, payDeposit50, depositInfo, split, activeItems };
   }
 
+  // v19: "Pedir de novo" — reconstroi o ultimo carrinho desta loja com precos/disponibilidade atuais.
+  function repeatLastOrder() {
+    const rec = reconcileCart(store.loadLastCart(currentStoreId()), state.items);
+    if (!rec.items.length) {
+      showToast(rec.dropped.length ? 'Os itens do seu último pedido não estão disponíveis agora.' : 'Nenhum pedido anterior nesta loja.');
+      return false;
+    }
+    cart = rec.items;
+    cart.forEach(i => { if (i.cartKey) osApprovedMap[i.cartKey] = true; });
+    renderCatalog();
+    renderCart();
+    const notes = [];
+    if (rec.dropped.length) notes.push(`${rec.dropped.length} item(ns) indisponível(is) removido(s)`);
+    if (rec.repriced) notes.push('preços atualizados');
+    showToast(notes.length ? `Último pedido carregado: ${notes.join(', ')}.` : 'Último pedido carregado!');
+    openCartDrawer();
+    return true;
+  }
+
+  function renderReorderBanner() {
+    const el = document.getElementById('reorder-banner');
+    if (!el) return;
+    // Orcamento de oficina depende de diagnostico: repetir nao faz sentido.
+    const last = cart.length || state.domainMode === 'service-quote' ? [] : store.loadLastCart(currentStoreId());
+    const rec = last.length ? reconcileCart(last, state.items) : { items: [] };
+    if (!rec.items.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+    const count = rec.items.reduce((n, i) => n + Number(i.qty || 1), 0);
+    const total = rec.items.reduce((n, i) => n + Number(i.qty || 1) * getItemUnitPrice(i), 0);
+    const names = rec.items.slice(0, 2).map(i => escapeHtml(i.name)).join(', ') + (rec.items.length > 2 ? '…' : '');
+    el.innerHTML = `<div class="reorder-card">
+        <div class="reorder-text"><strong>Pedir de novo?</strong> <span>${count} ${count === 1 ? 'item' : 'itens'} • ${formatBrl(total)} • ${names}</span></div>
+        <button type="button" class="btn btn-primary btn-sm" id="reorder-btn">Repetir pedido</button>
+      </div>`;
+    el.classList.remove('hidden');
+    el.querySelector('#reorder-btn').addEventListener('click', repeatLastOrder);
+  }
+
   function renderCart() {
+    renderReorderBanner();
     const wrap = document.getElementById('cart-items');
     const modules = state.modules || {};
     const { totals, applied, freeProg, payDeposit50, depositInfo, split } = getTotalsWithPromos();
@@ -2051,18 +2089,27 @@
     return true;
   }
 
+  // v19: pedidos "para agora" feitos fora do horario. Modos agendados/orcamento nao dependem do horario.
+  const SCHEDULED_MODES = ['scheduled-order', 'floral-scheduled', 'service-booking', 'service-quote'];
+  function closedOpensAtFor(payload) {
+    if (isDemoModeActive() || SCHEDULED_MODES.includes(payload.domainMode) || payload.scheduleDate) return '';
+    const status = evaluateStoreOpenStatus(`${state.openHour || '08:00'} - ${state.closeHour || '22:00'}`);
+    return status.isOpen ? '' : status.openHour;
+  }
+
   function handleSendWhatsApp() {
     if (!validateOrder()) return;
     const payload = getCheckoutPayload();
+    const closedOpensAt = closedOpensAtFor(payload);
     // 1a passada so para os totais; o pedido e gravado e vira link de importacao para o lojista.
     const { totals } = buildWhatsAppOrderUrl(payload);
-    store.saveLastCart(cart);
-    const record = store.recordOrder(buildOrderRecord(payload, totals, 'WhatsApp'));
+    store.saveLastCart(cart, currentStoreId());
+    const record = store.recordOrder({ ...buildOrderRecord(payload, totals, 'WhatsApp'), ...(closedOpensAt ? { afterHours: true, opensAt: closedOpensAt } : {}) });
     const adminImportUrl = `${window.location.origin}${window.location.pathname}?admin=1#pedido=${encodeOrderImport(record)}`;
-    const { url } = buildWhatsAppOrderUrl({ ...payload, adminImportUrl });
+    const { url } = buildWhatsAppOrderUrl({ ...payload, adminImportUrl, closedOpensAt });
     renderStudioPanel();
     window.open(url, '_blank', 'noopener');
-    showToast('Aberto no WhatsApp!');
+    showToast(closedOpensAt ? `Enviado. A loja está fechada: seu pedido será atendido a partir das ${closedOpensAt}.` : 'Aberto no WhatsApp!');
   }
 
   function currentStoreId() {
@@ -2121,7 +2168,7 @@
     if (!validateOrder()) return;
     const payload = getCheckoutPayload();
     const { totals, payDeposit50, depositInfo } = getTotalsWithPromos();
-    store.saveLastCart(cart);
+    store.saveLastCart(cart, currentStoreId());
     store.recordOrder({ customerName: payload.customerName, channel: 'PDF', paymentMethod: payload.paymentMethod, itemCount: totals.itemCount, total: totals.total });
     renderStudioPanel();
 
@@ -2708,7 +2755,7 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const parsed = JSON.parse(reader.result);
+          const parsed = sanitizeUntrusted(JSON.parse(reader.result));
           const check = validateBrandConfig(parsed);
           if (!check.valid) {
             showToast(`Config inválida: ${check.errors[0]}`);
@@ -2782,7 +2829,9 @@
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
     initTheme();
+    try { store.applyRetention(); } catch { /* armazenamento indisponivel */ }
     hydrateCustomerProfile();
+    document.getElementById('forget-me-btn')?.addEventListener('click', forgetCustomerData);
     await loadMechanicsOnDemand(activeMechanics);
     await loadCategoryHome(state.vertical || state.id || 'lanchonete');
     initSwitcher();
@@ -2795,7 +2844,7 @@
       const imported = decodeOrderImport(window.location.hash.slice('#pedido='.length));
       try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch { /* ignore */ }
       if (imported) {
-        const res = store.importOrder(imported);
+        const res = store.importOrder(imported, { storeId: currentStoreId() });
         showToast(res.created ? `Pedido ${imported.id} registrado na Gestão` : `Pedido ${imported.id} já estava registrado`);
         openBusinessAdmin('orders');
         return;
