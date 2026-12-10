@@ -396,6 +396,11 @@ export function startRound(n, { personas = () => true, gateWidths = [320, 360, 3
         const st = await errorStates(niche);
         g[`estados:${niche}`] = st.filter(f => f.sev !== 'P3').length ? st.map(f => f.detail).join(' | ') : 'ok';
       }
+      for (const niche of ['lanchonete', 'padaria', 'petshop', 'oficina', 'barbearia', 'moda', 'floricultura']) {
+        const L = await linkCheck(niche);
+        g[`links:${niche}`] = L.filter(f => f.sev !== 'P3').length ? L.map(f => f.detail).join(' | ') : 'ok';
+      }
+      g.contato = await contactCheck('padaria');
       g.offline = await swCheck();
       window.__round.gate = g;
       await save(`evidence/v19/r${n}/${label}.json`, { round: n, at: new Date().toISOString(), note: 'personas simuladas', results: pack(results), gate: g });
@@ -529,4 +534,99 @@ export async function swCheck() {
   await reg.unregister();
   for (const k of await caches.keys()) await caches.delete(k);
   return state === 'activated' && !miss.length ? 'ok' : `SW ${state}; fora do cache: ${miss.join(', ')}`;
+}
+
+// Links de saída: WhatsApp (número, itens, total) e Pix (EMV/BR Code: CRC, valor, nome <= 25, cidade <= 15).
+function crc16(str) {
+  let crc = 0xFFFF;
+  for (let i = 0; i < str.length; i++) {
+    crc ^= str.charCodeAt(i) << 8;
+    for (let j = 0; j < 8; j++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+  }
+  return crc.toString(16).toUpperCase().padStart(4, '0');
+}
+function tlv(s) { const o = {}; let i = 0; while (i + 4 <= s.length) { const id = s.slice(i, i + 2); const n = Number(s.slice(i + 2, i + 4)); o[id] = s.slice(i + 4, i + 4 + n); i += 4 + n; } return o; }
+const brl = (t) => Number(String(t).replace(/[^\d,]/g, '').replace(',', '.'));
+
+export async function linkCheck(niche, w = 390, { pixKey = true } = {}) {
+  const F = [];
+  const ctx = await frame(`/?vertical=${niche}&demo=0&l=${Date.now()}`, w, 844);
+  const { W, D } = ctx;
+  const type = (el, v) => { if (!el) return; el.value = v; el.dispatchEvent(new W.Event('input', { bubbles: true })); el.dispatchEvent(new W.Event('change', { bubbles: true })); };
+  const card = D.querySelector('[data-open-id]');
+  const itemName = (card.querySelector('.card-open-btn') || card).textContent.trim();
+  (card.querySelector('.card-open-btn') || card).click(); await wait(300);
+  D.getElementById('item-modal')?.getAnimations?.().forEach(a => a.finish());
+  D.getElementById('modal-add-btn')?.click(); await wait(300);
+  if (!D.getElementById('item-modal').classList.contains('hidden')) D.getElementById('close-item-modal-btn')?.click();
+  D.getElementById('mobile-cart-bar')?.click(); await wait(300);
+  D.getElementById('wizard-next-btn')?.click(); await wait(300);
+  type(D.getElementById('cust-name'), 'Maria Teste');
+  let url = '';
+  W.open = (u) => { url = String(u); return null; };
+  D.getElementById('send-wa-btn')?.click(); await wait(400);
+  const totalTxt = (D.getElementById('mobile-cart-total')?.textContent || '').trim();
+  if (!url) F.push({ sev: 'P0', type: 'whatsapp', screen: 'checkout', w, detail: 'botão do WhatsApp não abriu link' });
+  else {
+    const m = url.match(/^https:\/\/wa\.me\/(\d+)\?text=(.*)$/);
+    if (!m) F.push({ sev: 'P1', type: 'whatsapp', screen: 'checkout', w, detail: `link fora do formato wa.me: ${url.slice(0, 60)}` });
+    else {
+      const txt = decodeURIComponent(m[2]);
+      if (!/^55\d{10,11}$/.test(m[1])) F.push({ sev: 'P1', type: 'whatsapp', screen: 'checkout', w, detail: `número inválido: ${m[1]}` });
+      if (/undefined|NaN|null|\[object/.test(txt)) F.push({ sev: 'P1', type: 'whatsapp', screen: 'mensagem', w, detail: 'mensagem com undefined/NaN' });
+      const short = itemName.slice(0, 18);
+      if (!txt.includes(short)) F.push({ sev: 'P1', type: 'whatsapp', screen: 'mensagem', w, detail: `mensagem sem o item "${short}"` });
+      const tot = brl(totalTxt);
+      const inMsg = [...txt.matchAll(/R\$\s?([\d.]+,\d{2})/g)].map(x => brl(x[1]));
+      if (tot && !inMsg.some(v => Math.abs(v - tot) < 0.01)) F.push({ sev: 'P1', type: 'whatsapp', screen: 'mensagem', w, detail: `total da sacola (${totalTxt}) não aparece na mensagem` });
+      if (url.length > 6000) F.push({ sev: 'P2', type: 'whatsapp', screen: 'mensagem', w, detail: `link longo demais (${url.length} caracteres)` });
+    }
+  }
+  // Pix
+  if (!pixKey) { const st = JSON.parse(W.localStorage.getItem('vitrine_zap_local_state_v8') || '{}'); }
+  D.getElementById('gen-pix-btn')?.click(); await wait(300);
+  const toasts = [...D.querySelectorAll('.toast, .toast-container > *')].map(t => t.textContent.trim()).join(' | ');
+  const code = D.getElementById('pix-code-output')?.value || '';
+  const boxTitle = D.getElementById('pix-box-title')?.textContent || '';
+  if (/offline|est[uú]dio|configure/i.test(boxTitle + ' ' + toasts)) F.push({ sev: 'P2', type: 'jargon', screen: 'pix', w, detail: `texto de bastidor na tela do cliente: "${(boxTitle + ' ' + toasts).trim().slice(0, 70)}"` });
+  if (code) {
+    const body = code.slice(0, -4);
+    if (crc16(body) !== code.slice(-4)) F.push({ sev: 'P0', type: 'pix', screen: 'pix', w, detail: 'CRC do Pix inválido (banco recusa o código)' });
+    const t = tlv(code);
+    if (t['59'] && t['59'].length > 25) F.push({ sev: 'P1', type: 'pix', screen: 'pix', w, detail: 'nome no Pix acima de 25 caracteres' });
+    if (t['60'] && t['60'].length > 15) F.push({ sev: 'P1', type: 'pix', screen: 'pix', w, detail: 'cidade no Pix acima de 15 caracteres' });
+    if (/[^\x20-\x7E]/.test(code)) F.push({ sev: 'P1', type: 'pix', screen: 'pix', w, detail: 'Pix com acento/caractere fora do ASCII' });
+    const badge = brl(D.getElementById('pix-amount-badge')?.textContent || '0');
+    if (t['54'] && Math.abs(Number(t['54']) - badge) > 0.009) F.push({ sev: 'P0', type: 'pix', screen: 'pix', w, detail: `valor do Pix (${t['54']}) diferente do mostrado (${badge})` });
+  } else if (pixKey) F.push({ sev: 'P2', type: 'pix', screen: 'pix', w, detail: 'Pix não gerado' });
+  W.localStorage.removeItem('vitrine_zap_order_history_v1');
+  ctx.f.remove();
+  return F.map(f => ({ ...f, niche, persona: 'links' }));
+}
+
+// Lojista troca o WhatsApp e apaga a chave Pix no Estúdio: o pedido tem de ir para o número novo, sem Pix.
+export async function contactCheck(niche = 'lanchonete') {
+  const ctx = await frame(`/?vertical=${niche}&demo=0&c=${Date.now()}`, 390, 844);
+  let { W, D } = ctx;
+  const type = (el, v) => { el.value = v; el.dispatchEvent(new W.Event('input', { bubbles: true })); };
+  D.getElementById('open-studio-btn').click(); await wait(300);
+  type(D.getElementById('cfg-whatsapp'), '15981112222'); type(D.getElementById('cfg-pix'), '');
+  [...D.querySelectorAll('button[type=submit]')].find(b => /salvar marca/i.test(b.textContent)).click(); await wait(400);
+  D.getElementById('close-studio-btn').click(); await wait(200);
+  const c = D.querySelector('.card-open-btn'); c.click(); await wait(300);
+  D.getElementById('item-modal')?.getAnimations?.().forEach(a => a.finish());
+  D.getElementById('modal-add-btn').click(); await wait(300);
+  if (!D.getElementById('item-modal').classList.contains('hidden')) D.getElementById('close-item-modal-btn').click();
+  D.getElementById('mobile-cart-bar').click(); await wait(300);
+  D.getElementById('wizard-next-btn')?.click(); await wait(300);
+  D.getElementById('cust-name').value = 'Ana';
+  let url = ''; W.open = (u) => { url = String(u); return null; };
+  D.getElementById('send-wa-btn').click(); await wait(300);
+  const pixVisible = W.getComputedStyle(D.getElementById('gen-pix-btn')).display !== 'none';
+  W.localStorage.removeItem('vitrine_zap_local_state_v8'); W.localStorage.removeItem('vitrine_zap_order_history_v1');
+  ctx.f.remove();
+  const bad = [];
+  if (!/wa\.me\/5515981112222\b/.test(url)) bad.push(`pedido foi para ${(url.match(/wa\.me\/(\d+)/) || [])[1]}`);
+  if (pixVisible) bad.push('botão de Pix aparece sem chave');
+  return bad.length ? bad.join('; ') : 'ok';
 }

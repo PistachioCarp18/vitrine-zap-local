@@ -123,3 +123,20 @@ test('R5 P0 (offline, todas as personas): pré-cache sem duplicados e só com ar
   const missing = paths.filter(p => p !== './' && !fs.existsSync(path.join(ROOT, p)));
   assert.deepEqual(missing, []);
 });
+
+test('R6 P2 (C-*): Pix sem jargão e loja sem chave Pix não manda o cliente "configurar o Estúdio"', () => {
+  const app = read('app.js');
+  assert.doesNotMatch(read('index.html') + app, /Pix Offline/);
+  assert.doesNotMatch(app, /showToast\('Configure a Chave Pix no Estúdio\.'\)/);
+  assert.match(app, /document\.getElementById\('gen-pix-btn'\)\.hidden = !storePixKey\(\)/);
+  assert.match(read('styles.css'), /\[hidden\] \{ display: none !important; \}/);
+});
+
+test('R6 P0 (E-* + todas as clientes): WhatsApp e Pix salvos no Estúdio valem para o pedido (antes iam para o contato do modelo de demonstração)', () => {
+  const app = read('app.js');
+  assert.match(app, /function storeWhatsapp\(\) \{\s*return state\.whatsapp \|\| state\.contact\?\.whatsapp \|\| '';/);
+  assert.match(app, /function storePixKey\(\) \{\s*return typeof state\.pixKey === 'string' \? state\.pixKey : \(state\.contact\?\.pixKey \|\| ''\);/);
+  assert.doesNotMatch(app, /state\.contact\?\.whatsapp \|\| state\.whatsapp/);
+  assert.doesNotMatch(app, /state\.pixKey \|\| state\.contact\?\.pixKey/);
+  assert.match(app, /state\.contact = \{ \.\.\.\(state\.contact \|\| \{\}\), whatsapp: state\.whatsapp, pixKey: state\.pixKey \};/);
+});

@@ -2069,7 +2069,7 @@
     }
     return {
       storeName: state.identity?.name || state.storeName,
-      storeWhatsapp: state.contact?.whatsapp || state.whatsapp,
+      storeWhatsapp: storeWhatsapp(),
       customerName: valOf('cust-name'),
       customerPhone: valOf('cust-phone'),
       deliveryMode,
@@ -2154,6 +2154,16 @@
     showToast(closedOpensAt ? `Enviado. A loja está fechada: seu pedido será atendido a partir das ${closedOpensAt}.` : 'Aberto no WhatsApp!');
   }
 
+  // v19 r6: contato da loja tem uma fonte só. O Estúdio grava em state.whatsapp/state.pixKey; o contact
+  // do modelo de demonstração é só o valor inicial. Chave Pix apagada pelo lojista ('') não volta à da demo.
+  function storeWhatsapp() {
+    return state.whatsapp || state.contact?.whatsapp || '';
+  }
+
+  function storePixKey() {
+    return typeof state.pixKey === 'string' ? state.pixKey : (state.contact?.pixKey || '');
+  }
+
   function currentStoreId() {
     return state.vertical || state.id || 'lanchonete';
   }
@@ -2193,13 +2203,13 @@
   function handleGeneratePix() {
     const { totals, payDeposit50, depositInfo, activeItems } = getTotalsWithPromos();
     if (!activeItems.length) { showToast('Adicione itens à sacola.'); return; }
-    const pixKey = state.pixKey || state.contact?.pixKey;
-    if (!pixKey) { showToast('Configure a Chave Pix no Estúdio.'); return; }
+    const pixKey = storePixKey();
+    if (!pixKey) { showToast('Esta loja combina o pagamento pelo WhatsApp.'); return; }
     const pixValue = payDeposit50 ? depositInfo.deposit : totals.total;
     const merchantCity = state.geo?.city || 'Sorocaba';
     const merchantName = state.identity?.name || state.storeName;
     const code = generatePixBrCode({ pixKey, merchantName, merchantCity, amount: pixValue });
-    document.getElementById('pix-box-title').textContent = payDeposit50 ? 'Sinal Pix 50%' : 'Pix Offline';
+    document.getElementById('pix-box-title').textContent = payDeposit50 ? 'Sinal Pix 50%' : 'Pague com Pix';
     document.getElementById('pix-amount-badge').textContent = formatBrl(pixValue);
     document.getElementById('pix-qr-svg').innerHTML = renderQrSvg(code, 176);
     document.getElementById('pix-code-output').value = code;
@@ -2214,7 +2224,7 @@
     store.recordOrder({ customerName: payload.customerName, channel: 'PDF', paymentMethod: payload.paymentMethod, itemCount: totals.itemCount, total: totals.total });
     renderStudioPanel();
 
-    const pixKey = state.pixKey || state.contact?.pixKey;
+    const pixKey = storePixKey();
     const merchantName = state.identity?.name || state.storeName;
     const merchantCity = state.geo?.city || 'Sorocaba';
     let pixQrHtml = '';
@@ -2284,8 +2294,8 @@
     document.getElementById('cfg-layout').value = state.layout?.catalog || state.layoutMode || 'list-thumb';
     document.getElementById('cfg-typestack').value = state.type?.stack || 'geometric';
     document.getElementById('cfg-radius').value = state.shape?.radius || 'soft';
-    document.getElementById('cfg-whatsapp').value = state.contact?.whatsapp || state.whatsapp || '';
-    document.getElementById('cfg-pix').value = state.pixKey || state.contact?.pixKey || '';
+    document.getElementById('cfg-whatsapp').value = storeWhatsapp();
+    document.getElementById('cfg-pix').value = storePixKey();
     document.getElementById('cfg-delivery').value = Number(state.deliveryFee || 0);
     document.getElementById('cfg-free-threshold').value = Number(state.freeDeliveryThreshold || 0);
     document.getElementById('cfg-open').value = state.openHour || '08:00';
@@ -2361,6 +2371,8 @@
 
   function renderAll() {
     activeMechanics = resolveActiveMechanics(state);
+    // v19 r6: sem chave Pix cadastrada o cliente nem vê o botão (o pagamento é combinado no WhatsApp).
+    document.getElementById('gen-pix-btn').hidden = !storePixKey();
     const vKey = state.vertical || state.id || 'lanchonete';
     loadCategoryHome(vKey).then((mod) => {
       if (mod && (state.vertical || state.id) === vKey) {
@@ -2734,6 +2746,7 @@
       state.layoutMode = document.getElementById('cfg-layout').value;
       state.whatsapp = document.getElementById('cfg-whatsapp').value.trim();
       state.pixKey = document.getElementById('cfg-pix').value.trim();
+      state.contact = { ...(state.contact || {}), whatsapp: state.whatsapp, pixKey: state.pixKey };
       state.deliveryFee = Number(document.getElementById('cfg-delivery').value || 0);
       state.freeDeliveryThreshold = Number(document.getElementById('cfg-free-threshold').value || 0);
       state.openHour = document.getElementById('cfg-open').value || '08:00';

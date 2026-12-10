@@ -988,3 +988,5 @@ button, .btn, .pill-btn, .seg-btn, .pay-pill, .qty-btn, .pack-chip, .slot-chip, 
 .field-error { margin: 4px 0 0; color: var(--text-primary); font-size: 0.8125rem; font-weight: 600; line-height: 1.35; }
 .field-error::before { content: "⚠ "; color: #D92D20; }
 .text-input[aria-invalid="true"], input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: #D92D20 !important; box-shadow: 0 0 0 1px #D92D20; }
+
+[hidden] { display: none !important; }
