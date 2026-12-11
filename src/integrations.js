@@ -213,6 +213,15 @@
     return nowMins >= start || nowMins <= end;
   }
 
+  // v19 r14: data legível para o lojista no WhatsApp ("sex, 11/12/2026").
+  function formatBrDate(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    if (!m) return String(iso || '');
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const wd = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getDay()];
+    return `${wd}, ${m[3]}/${m[2]}/${m[1]}`;
+  }
+
   function evaluateStoreOpenStatus(hoursString = '08:00 - 22:00', nowDate = new Date()) {
     const parts = String(hoursString || '08:00 - 22:00').split('-').map(s => s.trim());
     const openHour = /^\d{2}:\d{2}$/.test(parts[0] || '') ? parts[0] : '08:00';
@@ -301,7 +310,7 @@
 
     if (domainMode === 'scheduled-order' || domainMode === 'floral-scheduled' || domainMode === 'service-booking') {
       if (scheduleDate || scheduleWindow) {
-        lines.push(`*Data/Horário escolhido:* ${scheduleDate || 'Hoje'} (${scheduleWindow || 'A confirmar'})`);
+        lines.push(`*Data/Horário escolhido:* ${formatBrDate(scheduleDate) || 'Hoje'} (${scheduleWindow || 'A confirmar'})`);
       }
       if (cakeMessage) lines.push(`*${domainMode === 'floral-scheduled' ? 'Cartão / Dedicatória' : 'Topo/Embalagem'}:* ${cakeMessage}`);
     }
@@ -392,6 +401,7 @@
     calculateSplitBill,
     calculateCartTotals,
     formatBrl,
+    formatBrDate,
     normalizeBrPhone,
     isStoreOpenNow,
     evaluateStoreOpenStatus,

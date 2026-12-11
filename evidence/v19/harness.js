@@ -403,6 +403,7 @@ export function startRound(n, { personas = () => true, gateWidths = [320, 360, 3
       for (const niche of ['lanchonete', 'padaria', 'petshop', 'oficina', 'barbearia', 'moda', 'floricultura']) {
         g[`janela:${niche}`] = await dialogCheck(niche);
         g[`importar:${niche}`] = await importCheck(niche);
+        if (niche === 'padaria' || niche === 'floricultura') g[`data-encomenda:${niche}`] = await schedDateCheck(niche);
         const wc = (await worstCase(niche)).filter(f => f.sev !== 'P3');
         g[`extremos:${niche}`] = wc.length ? wc.map(f => `${f.screen}: ${f.detail}`).join(' | ') : 'ok';
         g[`gestão-modal:${niche}`] = await adminDialogCheck(niche);
@@ -841,4 +842,30 @@ export async function importCheck(niche = 'padaria') {
   Object.keys(localStorage).filter(k => k.startsWith('vitrine_zap')).forEach(k => localStorage.removeItem(k));
   if (/inválido/i.test(toast)) return `link de ${token.length} caracteres recusado`;
   return listed || /registrado/i.test(toast) ? 'ok' : `pedido não apareceu na Gestão (${toast || 'sem aviso'})`;
+}
+
+// Encomenda/entrega agendada: data passada não pode virar pedido; o aviso aparece no próprio campo.
+export async function schedDateCheck(niche = 'padaria') {
+  const { f, W, D } = await frame(`/?vertical=${niche}&demo=0&sd=${Date.now()}`, 390, 844);
+  D.querySelector('.card-open-btn').click(); await wait(300);
+  D.getElementById('item-modal')?.getAnimations?.().forEach(a => a.finish());
+  D.getElementById('modal-add-btn').click(); await wait(300);
+  if (!D.getElementById('item-modal').classList.contains('hidden')) D.getElementById('close-item-modal-btn').click();
+  D.getElementById('mobile-cart-bar').click(); await wait(300);
+  D.getElementById('wizard-next-btn')?.click(); await wait(300);
+  const sched = D.getElementById('sched-date');
+  if (!sched) { f.remove(); return 'sem campo de data'; }
+  D.getElementById('cust-name').value = 'Cliente';
+  sched.value = '2020-01-01';
+  let opened = ''; W.open = (x) => { opened = String(x); return null; };
+  D.getElementById('send-wa-btn').click(); await wait(300);
+  const err = sched.getAttribute('aria-invalid') === 'true' && /a partir de hoje/.test(D.getElementById(sched.getAttribute('aria-describedby') || '_')?.textContent || '');
+  const min = sched.min;
+  f.remove();
+  Object.keys(localStorage).filter(k => k.startsWith('vitrine_zap')).forEach(k => localStorage.removeItem(k));
+  const bad = [];
+  if (opened) bad.push('pedido com data passada foi enviado');
+  if (!err) bad.push('sem aviso no campo de data');
+  if (!min) bad.push('calendário sem data mínima');
+  return bad.length ? bad.join('; ') : 'ok';
 }

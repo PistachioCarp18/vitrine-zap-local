@@ -75,6 +75,8 @@
   let splitPeople = 1;
   let payDeposit50Flag = false;
   let surpriseGiftFlag = false;
+  function todayIsoLocal() { return toLocalIsoDate(new Date()); }
+
   function toLocalIsoDate(dateObj = new Date()) {
     const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
     const y = d.getFullYear();
@@ -1248,7 +1250,7 @@
       box.classList.remove('hidden');
       box.innerHTML = `
         <div class="domain-grid-2">
-          <label class="field-label">Data Entrega<input type="date" id="sched-date" class="text-input mono" value="${tmr}" /></label>
+          <label class="field-label">Data Entrega<input type="date" id="sched-date" class="text-input mono" value="${tmr}" min="${todayIsoLocal()}" required /></label>
           <label class="field-label">Período<select id="sched-window" class="select-input">${wins.map(w => `<option value="${w}">${w}</option>`).join('')}</select></label>
         </div>
         <div class="field-label">
@@ -1294,7 +1296,7 @@
       box.classList.remove('hidden');
       box.innerHTML = `
         <div class="domain-grid-2">
-          <label class="field-label">Data Encomenda<input type="date" id="sched-date" class="text-input mono" value="${tmr}" /></label>
+          <label class="field-label">Data Encomenda<input type="date" id="sched-date" class="text-input mono" value="${tmr}" min="${todayIsoLocal()}" required /></label>
           <label class="field-label">Janela Horário<select id="sched-window" class="select-input">${wins.map(w => `<option value="${w}">${w}</option>`).join('')}</select></label>
         </div>
         <label class="field-label">Dizeres do Topo de Bolo / Cartão
@@ -2197,6 +2199,8 @@
     if (!activeItems.length) { showToast('Escolha pelo menos 1 item antes de enviar.'); return false; }
     const custName = document.getElementById('cust-name').value.trim();
     if (!custName) { markFieldError('cust-name', 'Escreva seu nome para a loja saber de quem é o pedido.'); return false; }
+    const sched = document.getElementById('sched-date');
+    if (sched && (!sched.value || sched.value < todayIsoLocal())) { markFieldError('sched-date', 'Escolha uma data a partir de hoje.'); return false; }
     persistCustomerProfile();
     return true;
   }
