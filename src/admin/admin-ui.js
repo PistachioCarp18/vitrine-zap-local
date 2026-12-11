@@ -377,8 +377,8 @@
     }
 
     // v19 r29 (F7): folha só com os cartões do dia (um por bloco, linha de corte), não o painel inteiro.
-    function printDayCards() {
-      const cards = A.dayCards(loadOrders().orders, today());
+    function printDayCards(day) {
+      const cards = A.dayCards(loadOrders().orders, day || today());
       if (!cards.length) return;
       const store = getState().identity?.name || getState().storeName || '';
       let host = document.getElementById('print-cards');
@@ -417,10 +417,10 @@
 
     function renderDeliveries(orders) {
       const board = A.deliveriesBoard(orders, today(), 3);
-      return `${renderEveReminders(orders)}${board.map(g => `<section class="biz-card"><h3>${esc(dayLabel(g.day))} <span class="num-tabular">${g.orders.length}</span></h3>
-        <div class="biz-list">${g.orders.length ? g.orders.map(o => orderCard(o)).join('') : '<p class="biz-empty">Sem entregas.</p>'}</div></section>`).join('')}
+      return `${renderEveReminders(orders)}${board.map(g => { const nCards = A.dayCards(orders, g.day).length; return `<section class="biz-card"><h3>${esc(dayLabel(g.day))} <span class="num-tabular">${g.orders.length}</span></h3>
+        ${nCards ? `<button type="button" class="btn btn-primary btn-sm" data-action="print-cards" data-day="${esc(g.day)}">Imprimir cartões de ${esc(dayLabel(g.day))} (${nCards})</button>` : ''}
+        <div class="biz-list">${g.orders.length ? g.orders.map(o => orderCard(o)).join('') : '<p class="biz-empty">Sem entregas.</p>'}</div></section>`; }).join('')}
         <div class="biz-row-actions">
-          <button type="button" class="btn btn-primary btn-sm" data-action="print-cards"${A.dayCards(orders, today()).length ? '' : ' disabled'}>Imprimir cartões do dia (${A.dayCards(orders, today()).length})</button>
           <button type="button" class="btn btn-secondary btn-sm" data-action="print">Imprimir rota</button>
         </div>`;
     }
@@ -554,7 +554,7 @@
         renderKeepingFocus(['[data-action="forget-customer"]', '[data-tab="customers"]']);
       } else if (action === 'export-csv') exportCsv(loadOrders().orders);
       else if (action === 'print') window.print();
-      else if (action === 'print-cards') printDayCards();
+      else if (action === 'print-cards') printDayCards(btn.dataset.day);
     }
 
     function onInput(e) {

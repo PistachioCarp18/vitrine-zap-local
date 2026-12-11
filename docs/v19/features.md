@@ -54,3 +54,17 @@ Cada feature segue o mesmo método das rodadas de teste:
 
 ## R31 — Avaliação pelas personas
 Ver seção ao final, preenchida na R31.
+
+## R31 — Avaliação pelas personas (simuladas)
+Detalhe em `evidence/v19/r31/notes.md`.
+
+| Feature | Veredito |
+|---|---|
+| F1 Lembrete da véspera | **Manter** |
+| F2 Link da loja com catálogo + link do produto | **Manter** (link longo é limite conhecido) |
+| F7 Folha de cartões | **Ajustar → feito:** imprimir os cartões de qualquer dia do quadro (véspera) |
+| F7 Prévia do cartão (já existia) | **Manter** |
+| F5 Histórico pela placa | **Manter** |
+| F3 / F4 (já existiam) | **Manter**; problema de **descoberta** a validar com usuários reais |
+
+**Remover:** nenhuma.

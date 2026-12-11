@@ -31,7 +31,7 @@ test('R29 F7: presente surpresa sai sem remetente e sem o marcador técnico; nor
 test('R29 F7: Entregas tem "Imprimir cartões do dia" que monta a folha de cartões (escapada) e não o painel inteiro', () => {
   const ui = read('src/admin/admin-ui.js');
   assert.match(ui, /data-action="print-cards"/);
-  assert.match(ui, /function printDayCards\(\)/);
+  assert.match(ui, /function printDayCards\(day\)/); // r31: recebe o dia
   assert.match(ui, /<p class="print-card-msg">\$\{esc\(c\.message\)\}<\/p>/);
   assert.match(ui, /document\.body\.classList\.add\('printing-receipt'\)/);
   const css = read('styles.css');
@@ -47,6 +47,7 @@ test('R29 P2 (C-FLO-1): prévia do cartão no produto não injeta HTML do que o 
 
 test('R29 (revisão): a folha de cartões lê os pedidos pelo mesmo loadOrders() da Gestão', () => {
   const ui = read('src/admin/admin-ui.js');
-  assert.match(ui, /A\.dayCards\(loadOrders\(\)\.orders, today\(\)\)/);
+  // r31: passou a aceitar o dia do quadro (padrão: hoje).
+  assert.match(ui, /A\.dayCards\(loadOrders\(\)\.orders, day \|\| today\(\)\)/);
   assert.doesNotMatch(ui, /getOrders\(\)/);
 });
