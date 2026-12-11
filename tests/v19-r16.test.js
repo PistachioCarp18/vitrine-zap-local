@@ -32,7 +32,8 @@ test('R16 P2 (E-*): Estúdio fala "link da loja", não "Magic Link"/"#brand="', 
   assert.doesNotMatch(app, /Magic Link seguro/);
   assert.doesNotMatch(html, />Copiar Magic Link</);
   assert.match(html, /id="copy-store-link-btn"[^>]*>Copiar link da loja</);
-  assert.match(app, /applyLinkContactSafety\(mergePresetWithBrand\(base, decodedHash\), \{ whatsapp: decodedHash\.whatsapp \|\| decodedHash\.contact\?\.whatsapp/);
+  // r28: o ramo #brand= passou a aplicar o catálogo antes (withBrand); a regra de contato é a mesma.
+  assert.match(app, /applyLinkContactSafety\(withBrand, \{ whatsapp: decodedHash\.whatsapp \|\| decodedHash\.contact\?\.whatsapp \|\| '', pixKey: catalog\?\.pixKey \|\| '' \}\)/);
   assert.match(app, /applyLinkContactSafety\(merged, \{ whatsapp: brandOverrides\.whatsapp/);
 });
 
@@ -41,9 +42,10 @@ test('R16 P0: ida e volta real do link #brand= mantém o WhatsApp do lojista e z
   const url = B.encodeMagicHash('http://x/', { vertical: 'padaria', identity: { name: 'Doce' }, contact: { whatsapp: '15981112222' } });
   const decoded = B.decodeMagicHash(new URL(url).hash);
   const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
-  const expr = app.match(/applyLinkContactSafety\(mergePresetWithBrand\(base, decodedHash\), \{ whatsapp: ([^}]+) \}\)/)[1].trim();
-  const whatsapp = Function('decodedHash', `return ${expr};`)(decoded);
-  const out = I.applyLinkContactSafety(JSON.parse(JSON.stringify(demo)), { whatsapp });
+  const m = app.match(/applyLinkContactSafety\(withBrand, \{ whatsapp: ([^,]+), pixKey: ([^}]+) \}\)/);
+  const whatsapp = Function('decodedHash', `return ${m[1].trim()};`)(decoded);
+  const pixKey = Function('catalog', `return ${m[2].trim()};`)(null);
+  const out = I.applyLinkContactSafety(JSON.parse(JSON.stringify(demo)), { whatsapp, pixKey });
   assert.equal(out.whatsapp, '15981112222');
   assert.equal(out.pixKey, '');
 });

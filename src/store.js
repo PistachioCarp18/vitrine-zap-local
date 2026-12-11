@@ -151,6 +151,95 @@
     return new TextDecoder().decode(bytes);
   }
 
+  // v19 r28: o catálogo do lojista viaja no link da loja (#brand=...&cat=...). Sem fotos (pesadas) e sem
+  // contato de exemplo. Tudo que volta do link é não-confiável: campos em lista branca, texto saneado,
+  // preços limitados e quantidade de itens limitada.
+  const CATALOG_ITEM_FIELDS = ['id', 'category', 'name', 'description', 'price', 'badge', 'prepTime', 'sku', 'paused',
+    'variants', 'variantLabel', 'extras', 'slots', 'barber', 'sizes', 'colorTag', 'yieldLabel', 'partsPrice',
+    'laborPrice', 'warranty', 'cycleLabel', 'packOptions', 'defaultPackIdx'];
+  const CATALOG_MAX_ITEMS = 60;
+  const CATALOG_MAX_TOKEN = 60000;
+  const MONEY_FIELDS = ['price', 'partsPrice', 'laborPrice'];
+  function clampMoney(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < 0) return 0;
+    return Math.min(100000, Math.round(n * 100) / 100);
+  }
+  function cleanCatalogValue(value, key) {
+    if (MONEY_FIELDS.includes(key)) return clampMoney(value);
+    if (typeof value === 'string') return value.slice(0, key === 'description' ? 160 : 120);
+    if (typeof value === 'number' || typeof value === 'boolean') return value;
+    if (Array.isArray(value)) {
+      return value.slice(0, 24).map(v => (v && typeof v === 'object' && !Array.isArray(v)
+        ? Object.fromEntries(Object.entries(v).slice(0, 8).map(([k, x]) => [k, cleanCatalogValue(x, k)]))
+        : cleanCatalogValue(v, ''))).filter(v => v !== undefined);
+    }
+    return undefined;
+  }
+  function pickCatalogItem(item) {
+    const out = {};
+    CATALOG_ITEM_FIELDS.forEach(k => {
+      if (item[k] === undefined || item[k] === null || item[k] === '') return;
+      const v = cleanCatalogValue(item[k], k);
+      if (v !== undefined) out[k] = v;
+    });
+    if (out.paused !== undefined) out.paused = Boolean(out.paused);
+    if (out.defaultPackIdx !== undefined) out.defaultPackIdx = Math.max(0, Math.floor(Number(out.defaultPackIdx) || 0));
+    return out;
+  }
+  function encodeCatalogPayload(state, preset = {}) {
+    const out = { items: (state.items || []).slice(0, CATALOG_MAX_ITEMS).map(pickCatalogItem) };
+    ['deliveryFee', 'freeDeliveryThreshold'].forEach(k => { if (state[k] !== undefined) out[k] = clampMoney(state[k]); });
+    ['openHour', 'closeHour', 'tagline', 'neighborhood'].forEach(k => { if (state[k]) out[k] = String(state[k]).slice(0, 80); });
+    if (state.pixKey && state.pixKey !== preset.pixKey) out.pixKey = String(state.pixKey).slice(0, 77);
+    if (Array.isArray(state.enabledMechanics)) out.mech = state.enabledMechanics.filter(x => /^[a-z0-9-]{1,40}$/.test(x)).slice(0, 30);
+    if (Array.isArray(state.coupons)) out.coupons = state.coupons.slice(0, 5);
+    return toBase64Url(JSON.stringify(out));
+  }
+  function decodeCatalogPayload(token) {
+    if (!token || typeof token !== 'string' || token.length > CATALOG_MAX_TOKEN) return null;
+    try {
+      const parsed = sanitizeUntrusted(JSON.parse(fromBase64Url(token)));
+      if (!parsed || !Array.isArray(parsed.items)) return null;
+      const out = {
+        items: parsed.items.slice(0, CATALOG_MAX_ITEMS)
+          .filter(i => i && typeof i === 'object' && i.id && i.name)
+          .map(pickCatalogItem)
+          .map(i => ({ ...i, id: String(i.id).slice(0, 40), name: String(i.name).slice(0, 80), price: clampMoney(i.price) })),
+      };
+      ['deliveryFee', 'freeDeliveryThreshold'].forEach(k => { if (parsed[k] !== undefined) out[k] = clampMoney(parsed[k]); });
+      ['openHour', 'closeHour'].forEach(k => { if (/^\d{2}:\d{2}$/.test(String(parsed[k] || ''))) out[k] = parsed[k]; });
+      ['tagline', 'neighborhood'].forEach(k => { if (typeof parsed[k] === 'string') out[k] = parsed[k].slice(0, 80); });
+      if (typeof parsed.pixKey === 'string' && parsed.pixKey.trim()) out.pixKey = parsed.pixKey.trim().slice(0, 77);
+      if (Array.isArray(parsed.mech)) out.mech = parsed.mech.filter(x => typeof x === 'string' && /^[a-z0-9-]{1,40}$/.test(x)).slice(0, 30);
+      if (Array.isArray(parsed.coupons)) {
+        out.coupons = parsed.coupons.slice(0, 5).filter(c => c && typeof c.code === 'string')
+          .map(c => ({ code: c.code.slice(0, 20).toUpperCase(), type: c.type === 'fixed' ? 'fixed' : 'percent',
+            value: c.type === 'fixed' ? Math.min(clampMoney(c.value), 500) : Math.min(clampMoney(c.value), 50) }));
+      }
+      return out;
+    } catch {
+      return null;
+    }
+  }
+  function applyCatalogPayload(state, catalog) {
+    if (!catalog || !Array.isArray(catalog.items)) return state;
+    const art = new Map((state.items || []).map(i => [i.id, i]));
+    const items = catalog.items.map(i => {
+      const base = art.get(i.id) || {};
+      const keep = {};
+      Object.keys(base).forEach(k => { if (!CATALOG_ITEM_FIELDS.includes(k) && k !== 'photoDataUrl') keep[k] = base[k]; });
+      return { ...keep, ...i };
+    });
+    const out = { ...state, items };
+    ['deliveryFee', 'freeDeliveryThreshold', 'openHour', 'closeHour', 'tagline', 'neighborhood', 'coupons'].forEach(k => {
+      if (catalog[k] !== undefined) out[k] = catalog[k];
+    });
+    if (catalog.mech) out.enabledMechanics = catalog.mech;
+    out.pixKey = catalog.pixKey || '';
+    return out;
+  }
+
   // v18: pedido compacto para o link "registrar na Gestao" enviado ao lojista pelo WhatsApp.
   const ORDER_IMPORT_FIELDS = ['id', 'storeId', 'createdAt', 'customerName', 'customerPhone', 'paymentMethod',
     'deliveryMode', 'address', 'itemCount', 'total', 'scheduleDate', 'scheduleWindow', 'cakeMessage',
@@ -527,6 +616,10 @@
   return {
     createStore,
     encodeStoreConfig,
+    CATALOG_MAX_ITEMS,
+    encodeCatalogPayload,
+    decodeCatalogPayload,
+    applyCatalogPayload,
     decodeStoreConfig,
     parseBrandUrlParams,
     exportOrdersCsv,

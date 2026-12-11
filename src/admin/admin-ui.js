@@ -358,6 +358,31 @@
         }).join('')}</div>`;
     }
 
+    // v19 r29 (F7): folha só com os cartões do dia (um por bloco, linha de corte), não o painel inteiro.
+    function printDayCards() {
+      const cards = A.dayCards(loadOrders().orders, today());
+      if (!cards.length) return;
+      const store = getState().identity?.name || getState().storeName || '';
+      let host = document.getElementById('print-cards');
+      if (!host) {
+        host = document.createElement('section');
+        host.id = 'print-cards';
+        host.className = 'print-receipt-host print-cards-host';
+        host.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(host);
+      }
+      host.innerHTML = cards.map(c => `<article class="print-card">
+          <p class="print-card-msg">${esc(c.message)}</p>
+          ${c.from ? `<p class="print-card-from">Com carinho, ${esc(c.from)}</p>` : ''}
+          <p class="print-card-foot">${esc(store)}<span>${esc(c.window)} • ${esc(c.customer)}</span></p>
+        </article>`).join('');
+      document.body.classList.add('printing-receipt');
+      const done = () => { document.body.classList.remove('printing-receipt'); host.innerHTML = ''; window.removeEventListener('afterprint', done); };
+      window.addEventListener('afterprint', done);
+      window.print();
+      setTimeout(done, 1000);
+    }
+
     // v19 r27 (F1): lembrete da véspera em 1 toque.
     function renderEveReminders(orders) {
       const list = A.eveReminders(orders, today(), vertical(), getState().identity?.name || getState().storeName || '');
@@ -376,7 +401,10 @@
       const board = A.deliveriesBoard(orders, today(), 3);
       return `${renderEveReminders(orders)}${board.map(g => `<section class="biz-card"><h3>${esc(dayLabel(g.day))} <span class="num-tabular">${g.orders.length}</span></h3>
         <div class="biz-list">${g.orders.length ? g.orders.map(o => orderCard(o)).join('') : '<p class="biz-empty">Sem entregas.</p>'}</div></section>`).join('')}
-        <button type="button" class="btn btn-secondary btn-sm" data-action="print">Imprimir cartões e rota</button>`;
+        <div class="biz-row-actions">
+          <button type="button" class="btn btn-primary btn-sm" data-action="print-cards"${A.dayCards(orders, today()).length ? '' : ' disabled'}>Imprimir cartões do dia (${A.dayCards(orders, today()).length})</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-action="print">Imprimir rota</button>
+        </div>`;
     }
 
     function renderDates() {
@@ -508,6 +536,7 @@
         renderKeepingFocus(['[data-action="forget-customer"]', '[data-tab="customers"]']);
       } else if (action === 'export-csv') exportCsv(loadOrders().orders);
       else if (action === 'print') window.print();
+      else if (action === 'print-cards') printDayCards();
     }
 
     function onChange(e) {

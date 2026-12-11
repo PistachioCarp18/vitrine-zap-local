@@ -60,7 +60,7 @@
     resolveActiveMechanics,
     loadMechanicsOnDemand,
   } = window.VitrineMechanicsRegistry;
-  const { createStore, decodeStoreConfig, parseBrandUrlParams, exportOrdersCsv, escapeHtml, encodeOrderImport, decodeOrderImport, sanitizeUntrusted, reconcileCart } = window.VitrineStore;
+  const { createStore, decodeStoreConfig, parseBrandUrlParams, exportOrdersCsv, escapeHtml, encodeOrderImport, decodeOrderImport, sanitizeUntrusted, reconcileCart, encodeCatalogPayload, decodeCatalogPayload, applyCatalogPayload, CATALOG_MAX_ITEMS } = window.VitrineStore;
   const { NICHE_PRESETS } = window.VitrinePresets;
 
   window.VitrineMechanics = window.VitrineMechanics || {};
@@ -196,12 +196,44 @@
   }
   function clearMap(map) { Object.keys(map).forEach(k => { delete map[k]; }); }
 
+  // v19 r28: link da loja (e de um produto, F2) com o catálogo do lojista. Contato de exemplo não vai.
+  function buildStoreLink(itemId) {
+    const vKey = state.vertical || state.id || 'lanchonete';
+    const preset = NICHE_PRESETS[vKey] || {};
+    const whatsapp = state.whatsapp && state.whatsapp !== preset.whatsapp ? state.whatsapp : '';
+    return encodeMagicHash(window.location.href, {
+      vertical: vKey,
+      identity: state.identity || { name: state.storeName, tagline: state.tagline, logo: { initials: state.logoInitials } },
+      color: state.color || { seed: state.primaryColor },
+      type: state.type || { stack: 'geometric' },
+      shape: state.shape || { radius: 'soft' },
+      layout: state.layout || { catalog: state.layoutMode || 'list-thumb' },
+      geo: state.geo,
+      contact: { whatsapp },
+    }, { catalog: encodeCatalogPayload(state, NICHE_PRESETS[vKey] || {}), item: itemId || '' });
+  }
+
+  // F2: o link de um produto abre direto a ficha dele.
+  function openLinkedItem() {
+    const h = window.location.hash || '';
+    if (!h.includes('brand=')) return;
+    const id = new URLSearchParams(h.slice(h.indexOf('brand=') + 6)).get('item');
+    const item = id && (state.items || []).find(i => i.id === id && !i.paused);
+    if (item) openItemModal(item);
+    else if (id) showToast('Esse produto não está mais disponível. Veja os outros da loja.');
+  }
+
   function loadInitialState() {
     if (window.location.hash && window.location.hash.includes('brand=')) {
       const decodedHash = decodeMagicHash(window.location.hash);
       if (decodedHash) {
         const base = NICHE_PRESETS[decodedHash.vertical] || NICHE_PRESETS.lanchonete;
-        const merged = applyLinkContactSafety(mergePresetWithBrand(base, decodedHash), { whatsapp: decodedHash.whatsapp || decodedHash.contact?.whatsapp || '' });
+        // v19 r28: o link traz o catálogo do lojista (cat=); sem ele, o cliente veria os produtos de exemplo.
+        const catTok = new URLSearchParams(window.location.hash.slice(window.location.hash.indexOf('brand=') + 6)).get('cat');
+        const catalog = catTok ? decodeCatalogPayload(catTok) : null;
+        let withBrand = mergePresetWithBrand(base, decodedHash);
+        if (catalog) withBrand = applyCatalogPayload(withBrand, catalog);
+        const merged = applyLinkContactSafety(withBrand, { whatsapp: decodedHash.whatsapp || decodedHash.contact?.whatsapp || '', pixKey: catalog?.pixKey || '' });
         store.protectOwnerState();
         store.saveState(merged);
         return merged;
@@ -650,8 +682,8 @@
     if (spec.supportsInlineFloralCard) {
       parts.push(`<div class="field-label">
         <label for="pdp-floral-msg" class="field-label-text">Mensagem do Cartão Dedicatória (Grátis)</label>
-        <input type="text" id="pdp-floral-msg" maxlength="160" class="text-input" value="${modalState.floralMsg || ''}" placeholder="Escreva sua mensagem para ir no cartão..." />
-        <div id="pdp-card-preview" class="floral-card-preview">${modalState.floralMsg ? `"${modalState.floralMsg}"` : 'Preview do cartão impresso aparecerá aqui.'}</div>
+        <input type="text" id="pdp-floral-msg" maxlength="160" class="text-input" value="${escapeHtml(modalState.floralMsg || '')}" placeholder="Escreva sua mensagem para ir no cartão..." />
+        <div id="pdp-card-preview" class="floral-card-preview">${modalState.floralMsg ? `"${escapeHtml(modalState.floralMsg)}"` : 'Prévia do cartão impresso aparece aqui.'}</div>
       </div>`);
     }
 
@@ -729,7 +761,7 @@
     if (flMsg && flPrev) {
       flMsg.addEventListener('input', () => {
         modalState.floralMsg = flMsg.value;
-        flPrev.textContent = flMsg.value.trim() ? `"${flMsg.value.trim()}"` : 'Preview do cartão impresso aparecerá aqui.';
+        flPrev.textContent = flMsg.value.trim() ? `"${flMsg.value.trim()}"` : 'Prévia do cartão impresso aparece aqui.';
       });
     }
     dyn.querySelectorAll('.pdp-flag-btn').forEach(btn => {
@@ -804,6 +836,27 @@
     document.getElementById('modal-item-cat').textContent = item.sku ? `${item.sku} • ${item.category}` : item.category;
     document.getElementById('modal-item-title').textContent = item.name;
     document.getElementById('modal-item-desc').textContent = item.description || '';
+    let shareBtn = document.getElementById('share-item-btn');
+    if (!shareBtn) {
+      shareBtn = document.createElement('button');
+      shareBtn.type = 'button';
+      shareBtn.id = 'share-item-btn';
+      shareBtn.className = 'btn btn-ghost btn-sm share-item-btn';
+      shareBtn.addEventListener('click', async () => {
+        const it = modalState && modalState.item;
+        if (!it) return;
+        const url = buildStoreLink(it.id);
+        const title = `${it.name} — ${state.storeName || ''}`.trim();
+        try {
+          if (navigator.share) { await navigator.share({ title, url }); return; }
+        } catch (err) { if (err && err.name === 'AbortError') return; }
+        if (navigator.clipboard) await navigator.clipboard.writeText(url);
+        showToast('Link do produto copiado! Cole no WhatsApp ou no direct.');
+      });
+      document.getElementById('modal-item-desc').insertAdjacentElement('afterend', shareBtn);
+    }
+    shareBtn.textContent = 'Enviar este produto';
+    shareBtn.setAttribute('aria-label', `Enviar o link de ${item.name}`);
     document.getElementById('modal-item-note').value = '';
     document.getElementById('modal-item-note').placeholder = spec.notePlaceholder || 'Ex: Detalhe...';
     document.getElementById('modal-qty-val').textContent = '1';
@@ -1700,7 +1753,7 @@
       const currSwatch = swatches.length ? (selectedSwatchMap[item.id] || swatches[0]) : null;
       if (currSwatch) selectedSwatchMap[item.id] = currSwatch;
       const richArt = !item.photoDataUrl ? renderRichItemArt(verticalKey, item, { swatchHex: currSwatch?.hex }) : '';
-      const visualContent = item.photoDataUrl ? `<img src="${item.photoDataUrl}" alt="${item.name}" />` : (richArt || emblem);
+      const visualContent = item.photoDataUrl ? `<img src="${item.photoDataUrl}" alt="${escapeHtml(item.name)}" />` : (richArt || emblem);
 
       if (layoutMode === 'agenda-slots') {
         const slots = Array.isArray(item.slots) && item.slots.length ? item.slots : (state.scheduleWindows || ['09:30', '14:00']);
@@ -2680,6 +2733,7 @@
         cart = [];
         activeCategory = 'Todos';
         renderAll();
+        openLinkedItem();
       }
     });
 
@@ -2885,18 +2939,12 @@
     });
 
     document.getElementById('copy-store-link-btn').addEventListener('click', async () => {
-      const url = encodeMagicHash(window.location.href, {
-        vertical: state.vertical || state.id || 'lanchonete',
-        identity: state.identity || { name: state.storeName, tagline: state.tagline, logo: { initials: state.logoInitials } },
-        color: state.color || { seed: state.primaryColor },
-        type: state.type || { stack: 'geometric' },
-        shape: state.shape || { radius: 'soft' },
-        layout: state.layout || { catalog: state.layoutMode || 'list-thumb' },
-        geo: state.geo,
-        contact: { whatsapp: state.whatsapp },
-      });
+      const url = buildStoreLink();
       if (navigator.clipboard) await navigator.clipboard.writeText(url);
-      showToast('Link da loja copiado! Mande para seus clientes pelo WhatsApp ou Instagram.');
+      const tooMany = (state.items || []).length > CATALOG_MAX_ITEMS;
+      showToast(!state.whatsapp ? 'Link copiado, mas a loja ainda está sem WhatsApp: os pedidos não vão chegar. Coloque seu número no Estúdio.'
+        : tooMany ? `Link copiado! Para caber no WhatsApp, o link leva os ${CATALOG_MAX_ITEMS} primeiros produtos (deixe os mais vendidos no topo).`
+          : 'Link da loja copiado! Mande para seus clientes pelo WhatsApp ou Instagram.');
     });
 
     document.getElementById('print-table-tent-btn').addEventListener('click', () => {
@@ -3067,6 +3115,7 @@
     bindEvents();
     renderAll();
     document.body.classList.remove('booting');
+    openLinkedItem();
     if (store.loadOwnerBackup() && !state.ownerEdited) {
       showToast('Sua loja ficou guardada neste aparelho.', { actionLabel: 'Voltar para minha loja', onAction: restoreOwnerStore });
     }

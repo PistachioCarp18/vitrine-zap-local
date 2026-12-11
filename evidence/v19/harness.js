@@ -411,6 +411,8 @@ export function startRound(n, { personas = () => true, gateWidths = [320, 360, 3
         g[`planilha:${niche}`] = await csvCheck(niche);
         if (niche === 'padaria' || niche === 'moda') g[`trocar-nicho:${niche}`] = await ownerSwitchCheck(niche);
         if (['barbearia', 'petshop', 'padaria', 'floricultura'].includes(niche)) g[`lembrete-véspera:${niche}`] = await eveReminderCheck(niche);
+        g[`link-catálogo:${niche}`] = await catalogLinkCheck(niche);
+        if (niche === 'floricultura') g['cartões-do-dia'] = await dayCardsCheck();
         if (niche === 'petshop' || niche === 'oficina') g[`lgpd-gestão:${niche}`] = await forgetCustomerCheck(niche);
         const wc = (await worstCase(niche)).filter(f => f.sev !== 'P3');
         g[`extremos:${niche}`] = wc.length ? wc.map(f => `${f.screen}: ${f.detail}`).join(' | ') : 'ok';
@@ -1082,5 +1084,90 @@ export async function eveReminderCheck(niche = 'barbearia') {
   if (!/Oi, Ana! Lembrete/.test(msg) || !/amanhã/.test(msg)) bad.push(`mensagem errada: ${msg.slice(0, 80)}`);
   if (!marked) bad.push('não marcou como lembrado');
   if (!focusIn) bad.push('foco saiu da Gestão');
+  return bad.length ? bad.join('; ') : 'ok';
+}
+
+// O link da loja precisa levar o catálogo do lojista: nome e preço alterados no Estúdio chegam no aparelho do cliente.
+export async function catalogLinkCheck(niche = 'lanchonete') {
+  const owner = await frame(`/?vertical=${niche}&demo=0&cl=${Date.now()}`, 390, 844);
+  let { W, D } = owner;
+  const st = JSON.parse(W.localStorage.getItem('vitrine_zap_local_state_v8'));
+  st.items[0] = { ...st.items[0], name: 'Produto Exclusivo da Ana', price: 77.7 };
+  // petshop: o preço do card vem do pacote escolhido.
+  if (Array.isArray(st.items[0].packOptions)) st.items[0].packOptions = st.items[0].packOptions.map((p, i) => (i === (st.items[0].defaultPackIdx || 0) ? { ...p, price: 77.7 } : p));
+  st.ownerEdited = true;
+  W.localStorage.setItem('vitrine_zap_local_state_v8', JSON.stringify(st));
+  owner.f.remove();
+  const o2 = await frame(`/?demo=0&cl2=${Date.now()}`, 390, 844);
+  W = o2.W; D = o2.D;
+  let link = '';
+  try { Object.defineProperty(W.navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { link = String(t); } } }); } catch { /* */ }
+  D.getElementById('open-studio-btn').click(); await wait(300);
+  D.getElementById('copy-store-link-btn').click(); await wait(400);
+  o2.f.remove();
+  Object.keys(localStorage).filter(k => k.startsWith('vitrine_zap')).forEach(k => localStorage.removeItem(k));
+  if (!link) return 'link não copiado';
+  const u = new URL(link);
+  const cust = await frame(`/${u.search || '?'}&c=${Date.now()}${u.hash}`, 390, 844);
+  await until(() => cust.D.querySelector('.card-open-btn'), 4000);
+  const text = cust.D.getElementById('catalog-grid')?.textContent || '';
+  cust.f.remove();
+  Object.keys(localStorage).filter(k => k.startsWith('vitrine_zap')).forEach(k => localStorage.removeItem(k));
+  const bad = [];
+  if (!text.includes('Produto Exclusivo da Ana')) bad.push('cliente não vê o produto do lojista (vê o catálogo de exemplo)');
+  if (!/77,70/.test(text)) bad.push('preço do lojista não chegou');
+  // F2: link do produto abre a ficha dele.
+  const first = JSON.parse(localStorage.getItem('vitrine_zap_local_state_v8') || 'null');
+  const itemLink = link.replace(/#brand=/, '#brand=item=' + encodeURIComponent(st.items[0].id) + '&');
+  const c3 = await frame(`/?p3=${Date.now()}${new URL(itemLink).hash}`, 390, 844);
+  await until(() => c3.D.getElementById('item-modal') && !c3.D.getElementById('item-modal').classList.contains('hidden'), 4000);
+  const title = c3.D.getElementById('modal-item-title')?.textContent || '';
+  const share = c3.D.getElementById('share-item-btn');
+  let shared = '';
+  try { Object.defineProperty(c3.W.navigator, 'share', { configurable: true, value: undefined }); } catch { /* */ }
+  try { Object.defineProperty(c3.W.navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { shared = String(t); } } }); } catch { /* */ }
+  share?.click(); await wait(300);
+  c3.f.remove();
+  Object.keys(localStorage).filter(k => k.startsWith('vitrine_zap')).forEach(k => localStorage.removeItem(k));
+  void first;
+  if (!title.includes('Produto Exclusivo da Ana')) bad.push(`link do produto não abriu a ficha (abriu: "${title}")`);
+  if (!share) bad.push('ficha sem "Enviar este produto"');
+  else if (!/item=/.test(shared) || !/cat=/.test(shared)) bad.push('link do produto sem item/catálogo');
+  return bad.length ? `${bad.join('; ')} [link ${link.length} caracteres]` : 'ok';
+}
+
+// F7: folha de cartões do dia (floricultura) — escapada, só cartões, surpresa sem remetente.
+export async function dayCardsCheck() {
+  const S = window.VitrineStore || (await import('/src/store.js?dc=' + Date.now()));
+  const enc = S.encodeOrderImport || S.default?.encodeOrderImport;
+  const d = new Date();
+  const todayIso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const mk = (id, name, msg, win) => enc({ id, createdAt: new Date().toISOString(), storeId: 'floricultura', customerName: name, customerPhone: '15981112222', scheduleDate: todayIso, scheduleWindow: win, cakeMessage: msg, total: 120, items: [{ id: 'i', name: 'Buquê', qty: 1, price: 120 }] });
+  for (const tok of [mk('DC-1', 'Bruno Alves', 'Feliz <b>aniversário</b>, mãe!', '14:00 - 16:00'), mk('DC-2', 'Carla Dias', '[Presente Surpresa - Sem remetente] Pensando em você', '09:00 - 11:00')]) {
+    const { f } = await frame(`/?vertical=floricultura&demo=0&dc=${Date.now()}#pedido=${tok}`, 390, 844); await wait(600); f.remove();
+  }
+  const c = await frame(`/?vertical=floricultura&demo=0&admin=1&aba=deliveries&dc2=${Date.now()}`, 390, 844);
+  const { W, D } = c;
+  await until(() => D.querySelector('[data-action="print-cards"]'), 4000);
+  let snap = null;
+  W.print = () => { const h = D.getElementById('print-cards'); snap = { html: h ? h.innerHTML : '', text: h ? h.textContent : '', cls: D.body.classList.contains('printing-receipt'), cards: h ? h.querySelectorAll('.print-card').length : 0, bold: h ? h.querySelectorAll('b').length : 0 }; };
+  const label = D.querySelector('[data-action="print-cards"]').textContent;
+  D.querySelector('[data-action="print-cards"]').click(); await wait(200);
+  await wait(1100);
+  const cleaned = !D.body.classList.contains('printing-receipt');
+  c.f.remove();
+  Object.keys(localStorage).filter(k => k.startsWith('vitrine_zap')).forEach(k => localStorage.removeItem(k));
+  const bad = [];
+  if (!snap) return 'não chamou a impressão';
+  if (snap.cards !== 2) bad.push(`folha com ${snap.cards} cartões (esperado 2)`);
+  if (snap.bold) bad.push('HTML da mensagem foi injetado');
+  if (!/Feliz <b>aniversário<\/b>, mãe!|Feliz &lt;b&gt;/.test(snap.text + snap.html)) bad.push('mensagem não apareceu como texto');
+  if (/Presente Surpresa/.test(snap.text)) bad.push('marcador técnico de surpresa impresso');
+  if (/Com carinho, Carla/.test(snap.text)) bad.push('surpresa revelou o remetente');
+  if (!/Com carinho, Bruno/.test(snap.text)) bad.push('cartão normal sem assinatura');
+  if (snap.text.indexOf('Pensando') > snap.text.indexOf('Feliz')) bad.push('fora da ordem de entrega');
+  if (!snap.cls) bad.push('imprimiu o painel inteiro');
+  if (!cleaned) bad.push('tela ficou no modo impressão');
+  if (!/\(2\)/.test(label)) bad.push(`botão sem contagem: ${label}`);
   return bad.length ? bad.join('; ') : 'ok';
 }

@@ -248,6 +248,9 @@
     if (options.includePix && (config.contact?.pixKey || config.pixKey)) {
       params.set('pix', String(config.contact?.pixKey || config.pixKey).slice(0, 60));
     }
+    // v19 r28: catálogo do lojista e produto direto (o app decodifica e saneia cada um).
+    if (options.catalog) params.set('cat', String(options.catalog));
+    if (options.item) params.set('item', String(options.item).slice(0, 40));
     cleanUrl.hash = `brand=${params.toString()}`;
     return cleanUrl.toString();
   }

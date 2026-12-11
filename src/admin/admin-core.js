@@ -396,6 +396,26 @@
       .sort((a, b) => String(a.slot || '99').localeCompare(String(b.slot || '99')));
   }
 
+  // v19 r29 (F7): cartões dedicatória do dia, na ordem de entrega. Surpresa sai sem remetente.
+  const SURPRISE_MARK = /^\[Presente Surpresa - Sem remetente\]\s*/;
+  function dayCards(orders, dayIso) {
+    return (orders || [])
+      .filter(o => o.scheduleDate === dayIso && !['cancelado', 'entregue'].includes(o.status) && String(o.cakeMessage || '').trim())
+      .sort((a, b) => String(a.scheduleWindow || '99').localeCompare(String(b.scheduleWindow || '99')))
+      .map(o => {
+        const raw = String(o.cakeMessage).trim();
+        const surprise = SURPRISE_MARK.test(raw);
+        return {
+          id: o.id,
+          message: raw.replace(SURPRISE_MARK, '').trim(),
+          from: surprise ? '' : (String(o.customerName || '').trim().split(' ')[0] || ''),
+          window: o.scheduleWindow || '',
+          customer: o.customerName || '',
+        };
+      })
+      .filter(c => c.message);
+  }
+
   // Barbearia: horarios livres = slots do catalogo menos os ocupados.
   function freeSlots(items, agenda) {
     const all = new Set();
@@ -614,6 +634,7 @@
     depositsLedger,
     petReorderReminders,
     eveReminders,
+    dayCards,
     dayAgenda,
     freeSlots,
     barberCommissions,
