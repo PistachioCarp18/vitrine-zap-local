@@ -133,15 +133,16 @@
   }
 
   function calculateFreeDeliveryProgress(subtotal, threshold = 0, baseDeliveryFee = 0) {
-    const sub = Math.max(0, Number(subtotal || 0));
-    const goal = Math.max(0, Number(threshold || 0));
+    // v19 r15: compara em centavos — 3 × 33,30 em ponto flutuante dá 99,8999… e não liberava o frete de 99,90.
+    const sub = Math.round(Math.max(0, Number(subtotal || 0)) * 100) / 100;
+    const goal = Math.round(Math.max(0, Number(threshold || 0)) * 100) / 100;
     const fee = Math.max(0, Number(baseDeliveryFee || 0));
     if (goal <= 0 || fee <= 0) {
       return { enabled: false, unlocked: false, remaining: 0, percent: 100, effectiveDeliveryFee: fee };
     }
     const unlocked = sub >= goal;
     const remaining = unlocked ? 0 : Number((goal - sub).toFixed(2));
-    const percent = Math.min(100, Math.round((sub / goal) * 100));
+    const percent = unlocked ? 100 : Math.min(99, Math.floor((sub / goal) * 100));
     return {
       enabled: true,
       unlocked,
@@ -158,6 +159,15 @@
     return { deposit, balance: Number((t - deposit).toFixed(2)) };
   }
 
+  // v19 r15: lê valor digitado pelo cliente ("R$ 1.000,50", "50", "12.5"); NaN se não for número.
+  function parseBrlInput(text) {
+    let s = String(text || '').replace(/[R$\s]/g, '');
+    if (!s) return NaN;
+    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+    return /^\d+(\.\d+)?$/.test(s) ? Number(s) : NaN;
+  }
+
   function formatBrl(value) {
     return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   }
@@ -165,7 +175,9 @@
   function calculateSplitBill(total, peopleCount = 1) {
     const people = Math.max(1, Math.min(20, Math.floor(Number(peopleCount || 1))));
     const safeTotal = Math.max(0, Number(total || 0));
-    const perPerson = Number((safeTotal / people).toFixed(2));
+    // v19 r15: arredonda para cima no centavo — 100 ÷ 3 = 33,34 por pessoa (ninguém fica devendo).
+    const cents = Math.round(safeTotal * 100);
+    const perPerson = Math.ceil(cents / people) / 100;
     return {
       peopleCount: people,
       perPerson,
@@ -401,6 +413,7 @@
     calculateSplitBill,
     calculateCartTotals,
     formatBrl,
+    parseBrlInput,
     formatBrDate,
     normalizeBrPhone,
     isStoreOpenNow,

@@ -9,6 +9,7 @@
     calculateSplitBill,
     calculateCartTotals,
     formatBrl,
+    parseBrlInput,
     evaluateStoreOpenStatus,
     buildWhatsAppOrderUrl,
   } = window.VitrineIntegrations;
@@ -2199,6 +2200,15 @@
     if (!activeItems.length) { showToast('Escolha pelo menos 1 item antes de enviar.'); return false; }
     const custName = document.getElementById('cust-name').value.trim();
     if (!custName) { markFieldError('cust-name', 'Escreva seu nome para a loja saber de quem é o pedido.'); return false; }
+    if (paymentMethod === 'Dinheiro') {
+      const changeRaw = (document.getElementById('cust-change')?.value || '').trim();
+      const change = parseBrlInput(changeRaw);
+      const total = getTotalsWithPromos().totals.total;
+      if (changeRaw && !Number.isNaN(change) && change < total) {
+        markFieldError('cust-change', `O troco precisa ser para um valor acima do total (${formatBrl(total)}).`);
+        return false;
+      }
+    }
     const sched = document.getElementById('sched-date');
     if (sched && (!sched.value || sched.value < todayIsoLocal())) { markFieldError('sched-date', 'Escolha uma data a partir de hoje.'); return false; }
     persistCustomerProfile();

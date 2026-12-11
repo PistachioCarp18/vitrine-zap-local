@@ -404,6 +404,7 @@ export function startRound(n, { personas = () => true, gateWidths = [320, 360, 3
         g[`janela:${niche}`] = await dialogCheck(niche);
         g[`importar:${niche}`] = await importCheck(niche);
         if (niche === 'padaria' || niche === 'floricultura') g[`data-encomenda:${niche}`] = await schedDateCheck(niche);
+        if (niche === 'lanchonete') g[`troco:${niche}`] = await changeCheck(niche);
         const wc = (await worstCase(niche)).filter(f => f.sev !== 'P3');
         g[`extremos:${niche}`] = wc.length ? wc.map(f => `${f.screen}: ${f.detail}`).join(' | ') : 'ok';
         g[`gestão-modal:${niche}`] = await adminDialogCheck(niche);
@@ -858,14 +859,44 @@ export async function schedDateCheck(niche = 'padaria') {
   D.getElementById('cust-name').value = 'Cliente';
   sched.value = '2020-01-01';
   let opened = ''; W.open = (x) => { opened = String(x); return null; };
-  D.getElementById('send-wa-btn').click(); await wait(300);
+  D.getElementById('send-wa-btn').click();
+  await until(() => sched.getAttribute('aria-invalid') === 'true' || opened, 3000);
   const err = sched.getAttribute('aria-invalid') === 'true' && /a partir de hoje/.test(D.getElementById(sched.getAttribute('aria-describedby') || '_')?.textContent || '');
   const min = sched.min;
+  const diag = [...D.querySelectorAll('[aria-invalid="true"]')].map(e => e.id).join(',') + ' | ' + [...D.querySelectorAll('.toast')].map(t => t.textContent).join('/') + ' | pay=' + (D.querySelector('.pay-pill.active')?.dataset.pay || '');
   f.remove();
   Object.keys(localStorage).filter(k => k.startsWith('vitrine_zap')).forEach(k => localStorage.removeItem(k));
   const bad = [];
   if (opened) bad.push('pedido com data passada foi enviado');
-  if (!err) bad.push('sem aviso no campo de data');
+  if (!err) bad.push(`sem aviso no campo de data [${diag}]`);
   if (!min) bad.push('calendário sem data mínima');
   return bad.length ? bad.join('; ') : 'ok';
 }
+
+// Dinheiro com troco menor que o total: não envia, avisa no campo; troco válido envia.
+export async function changeCheck(niche = 'lanchonete') {
+  const { f, W, D } = await frame(`/?vertical=${niche}&demo=0&ch=${Date.now()}`, 390, 844);
+  D.querySelector('.card-open-btn').click(); await wait(300);
+  D.getElementById('item-modal')?.getAnimations?.().forEach(a => a.finish());
+  D.getElementById('modal-add-btn').click(); await wait(300);
+  if (!D.getElementById('item-modal').classList.contains('hidden')) D.getElementById('close-item-modal-btn').click();
+  D.getElementById('mobile-cart-bar').click(); await wait(300);
+  D.getElementById('wizard-next-btn')?.click(); await wait(300);
+  D.getElementById('cust-name').value = 'Cliente';
+  D.querySelector('.pay-pill[data-pay="Dinheiro"]')?.click(); await wait(200);
+  const ch = D.getElementById('cust-change');
+  let opened = ''; W.open = (x) => { opened = String(x); return null; };
+  ch.value = '1'; D.getElementById('send-wa-btn').click(); await wait(300);
+  const blocked = !opened && ch.getAttribute('aria-invalid') === 'true';
+  ch.value = 'R$ 5.000,00'; ch.dispatchEvent(new W.Event('input', { bubbles: true }));
+  D.getElementById('send-wa-btn').click(); await wait(300);
+  const msg = decodeURIComponent((opened.split('text=')[1] || '').replace(/\+/g, ' '));
+  f.remove();
+  Object.keys(localStorage).filter(k => k.startsWith('vitrine_zap')).forEach(k => localStorage.removeItem(k));
+  const bad = [];
+  if (!blocked) bad.push('troco de R$ 1 foi aceito');
+  if (!/Troco para:\*? R\$ 5\.000,00/.test(msg)) bad.push('troco válido não chegou na mensagem');
+  return bad.length ? bad.join('; ') : 'ok';
+}
+
+export async function seq(list) { const out = []; for (const [fn, ...a] of list) out.push(`${fn}(${a}): ${await ({ changeCheck, schedDateCheck, importCheck, worstCase, dialogCheck })[fn](...a)}`); return out; }
