@@ -245,12 +245,28 @@
   function normalizePhone(p) { return String(p || '').replace(/\D/g, ''); }
 
   // Clientes: recorrencia, ultimo pedido, total gasto. Chave = telefone, senao nome.
+  const customerKeyOf = (o) => normalizePhone(o.customerPhone) || String(o.customerName || '').trim().toLowerCase();
+
+  // v19 r17 (LGPD art. 18): cliente pede para apagar os dados — some nome, telefone, endereço e dados de pet/veículo;
+  // ficam valor, itens e data (números da loja / obrigação fiscal), sem identificar a pessoa.
+  const PERSONAL_FIELDS = ['customerName', 'customerPhone', 'address', 'notes', 'cakeMessage', 'petName', 'petSize', 'petBreed',
+    'petRemindDays', 'vehicleModel', 'vehiclePlate', 'vehicleSymptom', 'cep'];
+  function anonymizePatch() {
+    const patch = { anonymized: true };
+    PERSONAL_FIELDS.forEach(k => { patch[k] = ''; });
+    return patch;
+  }
+  function anonymizeCustomer(orders, key) {
+    if (!key) return (orders || []).slice();
+    return (orders || []).map(o => (customerKeyOf(o) === key ? { ...o, ...anonymizePatch() } : o));
+  }
+
   function customersSummary(orders, todayIso) {
     const map = new Map();
     (orders || []).filter(isActive).forEach(o => {
-      const key = normalizePhone(o.customerPhone) || String(o.customerName || '').trim().toLowerCase();
+      const key = customerKeyOf(o);
       if (!key) return;
-      const cur = map.get(key) || { name: o.customerName || 'Cliente', phone: normalizePhone(o.customerPhone), orders: 0, spent: 0, lastIso: '' };
+      const cur = map.get(key) || { key, name: o.customerName || 'Cliente', phone: normalizePhone(o.customerPhone), orders: 0, spent: 0, lastIso: '' };
       cur.orders += 1;
       cur.spent = round2(cur.spent + Number(o.total || 0));
       const d = localIsoDate(o.createdAt);
@@ -558,6 +574,9 @@
     summarizeOrders,
     cashClosing,
     customersSummary,
+    customerKeyOf,
+    anonymizePatch,
+    anonymizeCustomer,
     buildWhatsAppLink,
     kitchenQueue,
     productionPlan,

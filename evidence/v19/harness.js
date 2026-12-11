@@ -406,6 +406,7 @@ export function startRound(n, { personas = () => true, gateWidths = [320, 360, 3
         if (niche === 'padaria' || niche === 'floricultura') g[`data-encomenda:${niche}`] = await schedDateCheck(niche);
         if (niche === 'lanchonete') g[`troco:${niche}`] = await changeCheck(niche);
         g[`link-loja:${niche}`] = await brandLinkCheck(niche);
+        if (niche === 'petshop' || niche === 'oficina') g[`lgpd-gestão:${niche}`] = await forgetCustomerCheck(niche);
         const wc = (await worstCase(niche)).filter(f => f.sev !== 'P3');
         g[`extremos:${niche}`] = wc.length ? wc.map(f => `${f.screen}: ${f.detail}`).join(' | ') : 'ok';
         g[`gestão-modal:${niche}`] = await adminDialogCheck(niche);
@@ -901,3 +902,32 @@ export async function changeCheck(niche = 'lanchonete') {
 }
 
 export async function seq(list) { const out = []; for (const [fn, ...a] of list) out.push(`${fn}(${a}): ${await ({ changeCheck, schedDateCheck, importCheck, worstCase, dialogCheck })[fn](...a)}`); return out; }
+
+// LGPD: lojista apaga os dados de um cliente na aba Clientes; somem nome/telefone/endereço, ficam total e itens.
+export async function forgetCustomerCheck(niche = 'petshop') {
+  const S = window.VitrineStore || (await import('/src/store.js?fc=' + Date.now()));
+  const enc = S.encodeOrderImport || S.default?.encodeOrderImport;
+  const mk = (id, name, phone) => enc({ id, createdAt: new Date().toISOString(), storeId: niche, customerName: name, customerPhone: phone, address: 'Rua Secreta, 99', total: 77.5, items: [{ id: 'i', name: 'Ração', qty: 1, price: 77.5 }] });
+  for (const [id, n, p] of [['LG-A', 'Ana Privada', '15981112222'], ['LG-B', 'Bruno Fica', '15990000000']]) {
+    const { f } = await frame(`/?vertical=${niche}&demo=0&lg=${id}#pedido=${mk(id, n, p)}`, 390, 844);
+    await wait(600); f.remove();
+  }
+  const { f, W, D } = await frame(`/?vertical=${niche}&demo=0&admin=1&aba=customers&lg2=1`, 390, 844);
+  await until(() => D.querySelector('[data-action="forget-customer"]'), 4000);
+  W.confirm = () => true;
+  const btn = [...D.querySelectorAll('[data-action="forget-customer"]')].find(b => /Ana Privada/.test(b.getAttribute('aria-label')));
+  if (!btn) { f.remove(); return 'botão Apagar dados não encontrado para o cliente'; }
+  btn.click(); await wait(400);
+  const listText = D.getElementById('business-admin').textContent;
+  const raw = Object.keys(localStorage).filter(k => k.startsWith('vitrine_zap_order_history')).map(k => localStorage.getItem(k)).join('');
+  const focusOk = D.getElementById('business-admin').contains(D.activeElement);
+  f.remove();
+  Object.keys(localStorage).filter(k => k.startsWith('vitrine_zap')).forEach(k => localStorage.removeItem(k));
+  const bad = [];
+  if (/Ana Privada/.test(listText)) bad.push('cliente continua na lista');
+  if (/Ana Privada|15981112222|Rua Secreta, 99"[^]*LG-A/.test(raw) && /Ana Privada|15981112222/.test(raw)) bad.push('nome/telefone continuam guardados');
+  if (!/Bruno Fica/.test(listText)) bad.push('apagou o cliente errado');
+  if (!/77\.5/.test(raw)) bad.push('valor da venda sumiu');
+  if (!focusOk) bad.push('foco saiu da Gestão');
+  return bad.length ? bad.join('; ') : 'ok';
+}

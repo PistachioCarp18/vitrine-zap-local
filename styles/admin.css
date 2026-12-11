@@ -197,3 +197,6 @@ body.admin-lock { overflow: hidden; }
   body:not(.admin-lock) .biz-admin { display: none !important; }
 }
 .biz-admin-logo { flex-shrink: 0; width: 36px; height: 36px; border-radius: 10px; }
+
+/* v19 r17: ações do cliente (Reativar / Apagar dados) */
+.biz-row-actions { display: flex; gap: 8px; flex-wrap: wrap; }

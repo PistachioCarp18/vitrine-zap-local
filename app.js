@@ -1518,7 +1518,9 @@
   function forgetCustomerData() {
     if (!window.confirm('Apagar seus dados e pedidos salvos neste aparelho? Isso não pode ser desfeito.')) return;
     store.forgetCustomerData();
-    ['cust-name', 'cust-phone', 'cust-address'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    ['cust-name', 'cust-phone', 'cust-address', 'cust-cep', 'cust-notes', 'cust-change', 'pet-name', 'pet-breed',
+      'veh-plate', 'veh-model', 'veh-symptom', 'cake-message'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    renderReorderBanner();
     showToast('Seus dados foram apagados deste aparelho.');
   }
 

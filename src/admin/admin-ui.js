@@ -371,7 +371,8 @@
 
     function renderCustomers(orders) {
       const list = A.customersSummary(orders, today());
-      return `<p class="biz-muted">Quem mais compra e quem sumiu. Cliente parado há 21+ dias merece um convite.</p>
+      return `<p class="biz-muted">Quem mais compra e quem sumiu. Cliente parado há 21+ dias merece um convite.
+          Se um cliente pedir, "Apagar dados" tira nome, telefone e endereço dele; o valor das vendas continua no caixa.</p>
         <div class="biz-list">${list.length ? list.map(c => {
           const first = String(c.name || '').split(' ')[0];
           const store = getState().identity?.name || getState().storeName || '';
@@ -379,7 +380,10 @@
           return `<div class="biz-row">
             <div><strong>${esc(c.name)}</strong> ${c.recurring ? '<span class="biz-pill" data-status="entregue">Recorrente</span>' : ''}
               <span class="biz-muted"> • ${c.orders} compra(s) • ${brl(c.spent)} • última ${c.daysSinceLast === 0 ? 'hoje' : `há ${c.daysSinceLast} dia(s)`}</span></div>
-            ${link ? `<a class="btn btn-secondary btn-sm" href="${esc(link)}" target="_blank" rel="noopener">Reativar</a>` : ''}
+            <div class="biz-row-actions">
+              ${link ? `<a class="btn btn-secondary btn-sm" href="${esc(link)}" target="_blank" rel="noopener">Reativar</a>` : ''}
+              <button type="button" class="btn btn-ghost btn-sm" data-action="forget-customer" data-key="${esc(c.key)}" aria-label="Apagar dados de ${esc(c.name)}">Apagar dados</button>
+            </div>
           </div>`;
         }).join('') : '<p class="biz-empty">Ainda sem clientes registrados.</p>'}</div>`;
     }
@@ -468,6 +472,15 @@
         const items = (getState().items || []).map(i => (i.id === btn.dataset.id ? { ...i, paused: !i.paused } : i));
         setItems(items);
         renderKeepingFocus([`[data-action="toggle-paused"][data-id="${CSS.escape(btn.dataset.id)}"]`]);
+      } else if (action === 'forget-customer') {
+        const key = btn.dataset.key;
+        const target = loadOrders().orders.filter(o => A.customerKeyOf(o) === key);
+        if (!target.length) return;
+        if (!window.confirm(`Apagar nome, telefone e endereço deste cliente de ${target.length} pedido(s)? O valor das vendas continua no caixa. Não dá para desfazer.`)) return;
+        const patch = A.anonymizePatch();
+        target.forEach(o => patchOrder(o.id, patch));
+        showToast('Dados do cliente apagados ✔');
+        renderKeepingFocus(['[data-action="forget-customer"]', '[data-tab="customers"]']);
       } else if (action === 'export-csv') exportCsv(loadOrders().orders);
       else if (action === 'print') window.print();
     }
