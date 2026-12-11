@@ -173,7 +173,7 @@ test('17. WhatsApp food-delivery inclui divisao de conta, rota Maps/Waze, varian
     },
     items: [{ name: 'Combo', qty: 1, price: 68.0, selectedVariant: 'Ao ponto' }],
   });
-  assert.ok(res.message.includes('Divisao da conta (2 pessoas)'));
+  assert.ok(res.message.includes('Divisão da conta (2 pessoas)'));
   assert.ok(res.message.includes('Rota Motoboy (2.4 km'));
   assert.ok(res.message.includes('https://www.google.com/maps/dir/'));
   assert.ok(res.message.includes('https://waze.com/ul'));
@@ -470,7 +470,7 @@ test('40. Barbearia, Moda e Floricultura formam mensagens WhatsApp contextualiza
     items: [{ name: 'Buque 12 Rosas', qty: 1, price: 149 }],
   });
   assert.ok(resFlor.message.includes('ENCOMENDA FLORAL'));
-  assert.ok(resFlor.message.includes('Cartao / Dedicatoria'));
+  assert.ok(resFlor.message.includes('Cartão / Dedicatória'));
   assert.ok(resFlor.message.includes('Sinal Pix (50%)'));
 });
 

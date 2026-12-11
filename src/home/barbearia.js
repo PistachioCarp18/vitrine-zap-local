@@ -61,16 +61,16 @@
         <div class="barb-scheduler">
           <div class="barb-agenda-top">
             <h2 class="barb-agenda-title">Agenda em 3 Passos</h2>
-            <span class="barb-demo-badge">Agenda demo</span>
+            ${ctx.demoMode ? '<span class="barb-demo-badge">Agenda demo</span>' : ''}
           </div>
 
           <div class="barb-selects-grid">
             <label class="barb-field">1. Profissional
               <select id="barb-barber-select" class="barb-select">
-                ${barbers.map((b) => `<option value="${b}" ${b === ctx.selectedBarber ? 'selected' : ''}>${b}</option>`).join('')}
+                ${barbers.map((b) => `<option value="${esc(b)}" ${b === ctx.selectedBarber ? 'selected' : ''}>${esc(b)}</option>`).join('')}
               </select>
             </label>
-            <label class="barb-field">2. Dia (Fuso Local)
+            <label class="barb-field">2. Dia
               <select id="barb-day-select" class="barb-select">
                 ${days.map((d) => `<option value="${d.iso}" ${d.iso === activeDay ? 'selected' : ''}>${esc(d.label)} (${d.iso.slice(5).split('-').reverse().join('/')})</option>`).join('')}
               </select>

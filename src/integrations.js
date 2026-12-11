@@ -296,34 +296,34 @@
     const lines = [header];
     // v19: pedido imediato fora do horario — o lojista ve logo no topo que nao e para agora.
     if (closedOpensAt) lines.push(`⏰ *Feito com a loja fechada* — atender a partir das ${closedOpensAt}`);
-    lines.push('', `*Cliente:* ${customerName || 'Nao informado'}`);
+    lines.push('', `*Cliente:* ${customerName || 'Não informado'}`);
     if (customerPhone) lines.push(`*Contato:* ${customerPhone}`);
 
     if (domainMode === 'scheduled-order' || domainMode === 'floral-scheduled' || domainMode === 'service-booking') {
       if (scheduleDate || scheduleWindow) {
-        lines.push(`*Data/Horario escolhido:* ${scheduleDate || 'Hoje'} (${scheduleWindow || 'A confirmar'})`);
+        lines.push(`*Data/Horário escolhido:* ${scheduleDate || 'Hoje'} (${scheduleWindow || 'A confirmar'})`);
       }
-      if (cakeMessage) lines.push(`*${domainMode === 'floral-scheduled' ? 'Cartao / Dedicatoria' : 'Topo/Embalagem'}:* ${cakeMessage}`);
+      if (cakeMessage) lines.push(`*${domainMode === 'floral-scheduled' ? 'Cartão / Dedicatória' : 'Topo/Embalagem'}:* ${cakeMessage}`);
     }
 
     if (domainMode === 'recurring-pet') {
       if (petName || petSize) {
-        lines.push(`*Pet:* ${petName || 'Pet'} (Porte: ${petSize || 'Nao informado'})`);
+        lines.push(`*Pet:* ${petName || 'Pet'} (Porte: ${petSize || 'Não informado'})`);
       }
       if (petRemindDays) lines.push(`*Lembrete de recompra:* a cada ${petRemindDays} dias`);
     }
 
     if (isServiceQuote) {
       if (vehicleModel || vehiclePlate) {
-        lines.push(`*Veiculo:* ${vehicleModel || 'Nao informado'} | *Placa/KM:* ${vehiclePlate || '-'}`);
+        lines.push(`*Veículo:* ${vehicleModel || 'Não informado'} | *Placa/KM:* ${vehiclePlate || '-'}`);
       }
       if (vehicleSymptom) lines.push(`*Sintoma relatado:* ${vehicleSymptom}`);
     } else if (deliveryMode) {
       lines.push(`*Modalidade:* ${deliveryMode}`);
-      if (deliveryMode === 'Entrega' && address) lines.push(`*Endereco:* ${address}`);
+      if (deliveryMode === 'Entrega' && address) lines.push(`*Endereço:* ${address}`);
     }
 
-    lines.push('', isServiceQuote ? '*Servicos e Pecas:*' : '*Itens:*');
+    lines.push('', isServiceQuote ? '*Serviços e Peças:*' : '*Itens:*');
     (items || []).forEach((item, idx) => {
       const extrasSum = Array.isArray(item.selectedExtras)
         ? item.selectedExtras.reduce((s, ex) => s + Number(ex.price || 0), 0)
@@ -333,7 +333,7 @@
       const skuPrefix = isServiceQuote && item.sku ? `[${item.sku}] ` : '';
       const packTag = item.selectedPack ? ` (${item.selectedPack})` : '';
       lines.push(`${idx + 1}. ${skuPrefix}${item.qty}x ${item.name}${packTag} — ${formatBrl(lineTotal)}`);
-      if (item.selectedVariant) lines.push(`   Opcao: ${item.selectedVariant}`);
+      if (item.selectedVariant) lines.push(`   Opção: ${item.selectedVariant}`);
       if (extrasSum > 0 && Array.isArray(item.selectedExtras)) {
         lines.push(`   + Adicionais: ${item.selectedExtras.map(e => e.name).join(', ')}`);
       }
@@ -342,7 +342,7 @@
 
     lines.push('');
     if (!isServiceQuote && deliveryMode === 'Entrega') {
-      lines.push(totals.deliveryFee > 0 ? `Taxa de entrega: ${formatBrl(totals.deliveryFee)}` : 'Taxa de entrega: GRATIS');
+      lines.push(totals.deliveryFee > 0 ? `Taxa de entrega: ${formatBrl(totals.deliveryFee)}` : 'Taxa de entrega: GRÁTIS');
     }
     if (totals.discount > 0) {
       lines.push(`Desconto${couponCode ? ` (${couponCode})` : ''}: -${formatBrl(totals.discount)}`);
@@ -351,7 +351,7 @@
 
     if (Number(splitPeople) > 1) {
       const split = calculateSplitBill(totals.total, splitPeople);
-      lines.push(`*Divisao da conta (${split.peopleCount} pessoas):* ${split.perPersonFormatted} / pessoa`);
+      lines.push(`*Divisão da conta (${split.peopleCount} pessoas):* ${split.perPersonFormatted} / pessoa`);
     }
 
     if (domainMode === 'scheduled-order' && payDeposit50 || domainMode === 'floral-scheduled' && payDeposit50) {
@@ -369,8 +369,8 @@
       lines.push(`Google Maps: ${routeInfo.googleMapsUrl}`);
       if (routeInfo.wazeUrl) lines.push(`Waze: ${routeInfo.wazeUrl}`);
     }
-    if (isServiceQuote) lines.push('*Validade deste pre-orcamento:* 7 dias');
-    if (notes) lines.push(`*Observacoes:* ${notes}`);
+    if (isServiceQuote) lines.push('*Validade deste pré-orçamento:* 7 dias');
+    if (notes) lines.push(`*Observações:* ${notes}`);
     // v18: Zero-API — o lojista toca no link e o pedido entra na Gestao do Negocio do celular dele.
     if (adminImportUrl) lines.push('', `_Lojista: registrar na Gestão_ ${adminImportUrl}`);
 

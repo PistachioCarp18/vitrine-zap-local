@@ -234,8 +234,12 @@
     const total = round2(day.reduce((a, o) => a + Number(o.total || 0), 0));
     const depositsPending = round2(day
       .filter(o => o.payDeposit50 && !o.balancePaid)
-      .reduce((a, o) => a + Number(o.total || 0) / 2, 0));
+      .reduce((a, o) => a + (Math.max(0, Number(o.total || 0)) - splitDeposit(Number(o.total || 0))), 0));
     return { day: dayIso, count: day.length, total, byMethod, depositsPending };
+  }
+
+  function splitDeposit(total) {
+    return Number((Math.max(0, Number(total || 0)) * 0.5).toFixed(2));
   }
 
   function normalizePhone(p) { return String(p || '').replace(/\D/g, ''); }
@@ -298,11 +302,13 @@
   function depositsLedger(orders) {
     return (orders || [])
       .filter(o => isActive(o) && o.payDeposit50)
-      .map(o => ({
-        ...o,
-        deposit: round2(Number(o.total || 0) / 2),
-        balance: o.balancePaid ? 0 : round2(Number(o.total || 0) / 2),
-      }))
+      .map(o => {
+        // v19 r12: mesma conta do Pix que o cliente pagou (integrations.calculateDepositAmount):
+        // sinal = metade com toFixed(2); saldo = total - sinal (nunca 1 centavo a mais).
+        const total = Math.max(0, Number(o.total || 0));
+        const deposit = splitDeposit(total);
+        return { ...o, deposit, balance: o.balancePaid ? 0 : round2(total - deposit) };
+      })
       .sort((a, b) => String(a.scheduleDate || '').localeCompare(String(b.scheduleDate || '')));
   }
 
