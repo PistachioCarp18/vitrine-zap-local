@@ -303,6 +303,31 @@
     const lastOrderKey = keys.lastOrderKey || 'vitrine_zap_last_cart_v1';
     const adminKeyPrefix = keys.adminKeyPrefix || 'vitrine_zap_admin_v1_';
 
+    // v19 r24: backup da loja do lojista antes de qualquer troca (nicho, link de outra loja).
+    const ownerBackupKey = keys.ownerBackupKey || 'vitrine_zap_owner_backup_v1';
+    function protectOwnerState() {
+      try {
+        const raw = storageAdapter.getItem(stateKey);
+        const cur = raw ? JSON.parse(raw) : null;
+        if (!cur || !cur.ownerEdited) return false;
+        storageAdapter.setItem(ownerBackupKey, JSON.stringify(cur));
+        return true;
+      } catch { return false; }
+    }
+    function loadOwnerBackup() {
+      try {
+        const raw = storageAdapter.getItem(ownerBackupKey);
+        return raw ? sanitizeUntrusted(JSON.parse(raw)) : null;
+      } catch { return null; }
+    }
+    function restoreOwnerBackup() {
+      const b = loadOwnerBackup();
+      if (!b) return false;
+      storageAdapter.setItem(stateKey, JSON.stringify(b));
+      if (storageAdapter.removeItem) storageAdapter.removeItem(ownerBackupKey); else storageAdapter.setItem(ownerBackupKey, '');
+      return true;
+    }
+
     function loadState(fallbackPreset) {
       try {
         const raw = storageAdapter.getItem(stateKey);
@@ -478,6 +503,9 @@
     return {
       loadState,
       saveState,
+      protectOwnerState,
+      loadOwnerBackup,
+      restoreOwnerBackup,
       loadCustomerProfile,
       saveCustomerProfile,
       saveLastCart,

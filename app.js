@@ -185,12 +185,24 @@
     return merged;
   }
 
+  // v19 r24: tudo que o lojista edita marca a loja como dele; antes de qualquer troca (nicho, link), ela vai para um backup.
+  function saveOwnerState() {
+    state.ownerEdited = true;
+    store.saveState(state);
+  }
+  function restoreOwnerStore() {
+    if (!store.restoreOwnerBackup()) return;
+    window.location.replace(window.location.pathname);
+  }
+  function clearMap(map) { Object.keys(map).forEach(k => { delete map[k]; }); }
+
   function loadInitialState() {
     if (window.location.hash && window.location.hash.includes('brand=')) {
       const decodedHash = decodeMagicHash(window.location.hash);
       if (decodedHash) {
         const base = NICHE_PRESETS[decodedHash.vertical] || NICHE_PRESETS.lanchonete;
         const merged = applyLinkContactSafety(mergePresetWithBrand(base, decodedHash), { whatsapp: decodedHash.whatsapp || decodedHash.contact?.whatsapp || '' });
+        store.protectOwnerState();
         store.saveState(merged);
         return merged;
       }
@@ -201,6 +213,7 @@
     const verticalParam = params.get('vertical');
     if (verticalParam && NICHE_PRESETS[verticalParam]) {
       const fresh = JSON.parse(JSON.stringify(NICHE_PRESETS[verticalParam]));
+      store.protectOwnerState();
       store.saveState(fresh);
       return fresh;
     }
@@ -212,6 +225,7 @@
       if (brandOverrides.storeName && merged.identity) merged.identity.name = brandOverrides.storeName;
       if (brandOverrides.primaryColor && merged.color) merged.color.seed = brandOverrides.primaryColor;
       const safe = applyLinkContactSafety(merged, { whatsapp: brandOverrides.whatsapp || '', pixKey: brandOverrides.pixKey || '' });
+      store.protectOwnerState();
       store.saveState(safe);
       return safe;
     }
@@ -220,6 +234,7 @@
     if (shared) {
       const decoded = decodeStoreConfig(shared);
       if (decoded) {
+        store.protectOwnerState();
         store.saveState(decoded);
         return decoded;
       }
@@ -1547,9 +1562,17 @@
     sel.addEventListener('change', async (e) => {
       const preset = NICHE_PRESETS[e.target.value];
       if (!preset) return;
+      if (state.ownerEdited) store.saveState(state);
+      store.protectOwnerState();
       state = JSON.parse(JSON.stringify(preset));
       activeMechanics = resolveActiveMechanics(state);
       cart = [];
+      clearMap(selectedSlotMap);
+      clearMap(selectedSizeMap);
+      clearMap(osApprovedMap);
+      globalBookingSlot = '';
+      selectedBookingDayIso = toLocalIsoDate(new Date());
+      document.getElementById('search-input').value = '';
       activeCategory = 'Todos';
       activeOccasion = 'Todas';
       activeSeverityFilter = 'todos';
@@ -1568,7 +1591,8 @@
       initOpenApisBackground();
       renderAll();
       window.scrollTo({ top: 0 });
-      showToast(`Vertical carregada: ${preset.storeName}`);
+      showToast(store.loadOwnerBackup() ? `Mostrando o exemplo "${preset.storeName}". Sua loja ficou guardada.` : `Mostrando o exemplo "${preset.storeName}".`,
+        store.loadOwnerBackup() ? { actionLabel: 'Voltar para minha loja', onAction: restoreOwnerStore } : {});
     });
   }
 
@@ -2399,7 +2423,7 @@
         state.enabledMechanics = Array.from(nextSet);
         activeMechanics = resolveActiveMechanics(state);
         await loadMechanicsOnDemand(activeMechanics);
-        store.saveState(state);
+        saveOwnerState();
         renderAll();
       });
     });
@@ -2471,7 +2495,7 @@
     listEl.querySelectorAll('.inline-price-input').forEach(inp => {
       inp.addEventListener('change', () => {
         state.items = (state.items || []).map(i => i.id === inp.dataset.id ? { ...i, price: Math.max(0, Number(inp.value || 0)) } : i);
-        store.saveState(state);
+        saveOwnerState();
         renderCatalog();
         showToast('Preço atualizado.');
       });
@@ -2479,7 +2503,7 @@
     listEl.querySelectorAll('.toggle-pause-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         state.items = (state.items || []).map(i => i.id === btn.dataset.id ? { ...i, paused: !i.paused } : i);
-        store.saveState(state);
+        saveOwnerState();
         renderAll();
       });
     });
@@ -2490,7 +2514,7 @@
         if (idx < 0) return;
         const removed = items[idx];
         state.items = items.filter(i => i.id !== btn.dataset.id);
-        store.saveState(state);
+        saveOwnerState();
         renderAll();
         showToast(`"${removed.name}" removido.`, {
           actionLabel: 'Desfazer',
@@ -2498,7 +2522,7 @@
             const next = [...(state.items || [])];
             next.splice(idx, 0, removed);
             state.items = next;
-            store.saveState(state);
+            saveOwnerState();
             renderAll();
             showToast('Produto de volta na vitrine.');
           },
@@ -2915,7 +2939,7 @@
       state.layout = { ...(state.layout || {}), catalog: state.layoutMode };
       state.geo = { ...(state.geo || {}), neighborhood: state.neighborhood };
 
-      store.saveState(state);
+      saveOwnerState();
       renderAll();
       showToast('Identidade da marca salva!');
     });
@@ -2934,7 +2958,7 @@
         paused: false,
       }];
       pendingPhotoDataUrl = '';
-      store.saveState(state);
+      saveOwnerState();
       e.target.reset();
       renderAll();
       showToast('Produto adicionado!');
@@ -2968,7 +2992,7 @@
           }
           state = mergePresetWithBrand(state, parsed);
           if (Array.isArray(parsed.items)) state.items = parsed.items;
-          store.saveState(state);
+          saveOwnerState();
           renderAll();
           showToast('Backup validado e importado!');
         } catch {
@@ -3004,7 +3028,7 @@
         adminUI = window.VitrineAdminUI.create({
           store,
           getState: () => state,
-          setItems: (items) => { state.items = items; store.saveState(state); renderAll(); },
+          setItems: (items) => { state.items = items; saveOwnerState(); renderAll(); },
           formatBrl,
           escapeHtml,
           showToast,
@@ -3043,6 +3067,9 @@
     bindEvents();
     renderAll();
     document.body.classList.remove('booting');
+    if (store.loadOwnerBackup() && !state.ownerEdited) {
+      showToast('Sua loja ficou guardada neste aparelho.', { actionLabel: 'Voltar para minha loja', onAction: restoreOwnerStore });
+    }
     document.getElementById('open-admin-btn').addEventListener('click', () => openBusinessAdmin());
     document.getElementById('studio-open-admin-btn').addEventListener('click', () => openBusinessAdmin());
     // v18: lojista tocou em "registrar na Gestao" no WhatsApp -> importa o pedido neste aparelho.

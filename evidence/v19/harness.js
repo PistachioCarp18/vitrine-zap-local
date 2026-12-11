@@ -409,6 +409,7 @@ export function startRound(n, { personas = () => true, gateWidths = [320, 360, 3
         g[`busca:${niche}`] = await searchCheck(niche);
         if (niche === 'barbearia') g[`repetir-horário:${niche}`] = await reorderSlotCheck(niche);
         g[`planilha:${niche}`] = await csvCheck(niche);
+        if (niche === 'padaria' || niche === 'moda') g[`trocar-nicho:${niche}`] = await ownerSwitchCheck(niche);
         if (niche === 'petshop' || niche === 'oficina') g[`lgpd-gestão:${niche}`] = await forgetCustomerCheck(niche);
         const wc = (await worstCase(niche)).filter(f => f.sev !== 'P3');
         g[`extremos:${niche}`] = wc.length ? wc.map(f => `${f.screen}: ${f.detail}`).join(' | ') : 'ok';
@@ -1016,5 +1017,35 @@ export async function csvCheck(niche = 'padaria') {
   if (lines.length < 2) bad.push('sem pedidos');
   if (lines.slice(1).some(l => !/^[^;]*;\d\d\/\d\d\/\d{4} \d\d:\d\d;/.test(l))) bad.push('data fora do formato local');
   if (lines.slice(1).some(l => !/;\d+,\d\d$/.test(l))) bad.push('total sem vírgula decimal');
+  return bad.length ? bad.join('; ') : 'ok';
+}
+
+// Lojista personaliza a loja, troca de nicho no Estúdio e volta: a loja dele não pode se perder.
+export async function ownerSwitchCheck(niche = 'padaria') {
+  const { f, W, D } = await frame(`/?vertical=${niche}&demo=0&os=${Date.now()}`, 390, 844);
+  const type = (el, v) => { el.value = v; el.dispatchEvent(new W.Event('input', { bubbles: true })); };
+  D.getElementById('open-studio-btn').click(); await wait(300);
+  const nameInput = D.getElementById('cfg-name') || D.querySelector('#store-config-form input[type="text"]');
+  type(nameInput, 'Loja Real da Ana');
+  [...D.querySelectorAll('button[type=submit]')].find(b => /salvar marca/i.test(b.textContent)).click(); await wait(300);
+  D.getElementById('cust-name').value = 'Cliente';
+  const sel = D.getElementById('niche-switcher');
+  sel.value = niche === 'moda' ? 'padaria' : 'moda'; sel.dispatchEvent(new W.Event('change', { bubbles: true })); await wait(800);
+  const toastBtn = D.querySelector('.toast-action');
+  const toastText = D.querySelector('.toast')?.textContent || '';
+  const searchEmpty = D.getElementById('search-input').value === '';
+  let restored = false;
+  if (toastBtn) {
+    toastBtn.click(); await wait(300);
+    const st = JSON.parse(W.localStorage.getItem('vitrine_zap_local_state_v8'));
+    restored = (st.identity?.name || st.storeName) === 'Loja Real da Ana';
+  }
+  f.remove();
+  Object.keys(localStorage).filter(k => k.startsWith('vitrine_zap')).forEach(k => localStorage.removeItem(k));
+  const bad = [];
+  if (!toastBtn) bad.push(`sem "Voltar para minha loja" (${toastText})`);
+  if (toastBtn && !restored) bad.push('loja do lojista não voltou');
+  if (/Vertical/i.test(toastText)) bad.push('aviso com jargão');
+  if (!searchEmpty) bad.push('busca vazou para o outro nicho');
   return bad.length ? bad.join('; ') : 'ok';
 }
