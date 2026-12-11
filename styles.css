@@ -1015,3 +1015,21 @@ h1, h2, h3, h4, p, li, td, strong, .card-open-btn, .cart-row-name { overflow-wra
   .print-receipt-host .receipt-total { font-size: 13pt; }
   .print-receipt-host .print-pix-qr svg { width: 140px; height: 140px; }
 }
+
+/* v19 r19: reduzir movimento — quem ativa no celular não vê nada deslizar nem girar */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* v19 r19: alto contraste — a opção escolhida não pode depender só da cor de fundo (que o sistema troca) */
+@media (forced-colors: active) {
+  .active, [aria-pressed="true"], [aria-checked="true"], [aria-selected="true"] {
+    border: 2px solid Highlight !important;
+    font-weight: 700;
+  }
+}
