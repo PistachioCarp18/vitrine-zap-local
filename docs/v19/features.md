@@ -1,22 +1,51 @@
 # Ciclo v19 — Features (rodadas 26 a 31)
 
-> Rascunho iniciado durante as rodadas de teste. Fonte: `evidence/v19/gaps.json` (lacunas citadas pelas personas simuladas, P3 em todas as rodadas).
-> Squads: innovation, research, product-engineering, ux-ui, market-study. Restrição: **Zero-API**: nada de servidor, conta ou chave paga. Tudo roda no aparelho, em links ou no WhatsApp.
+Fonte: `evidence/v19/gaps.json`, com as 10 lacunas citadas pelas personas simuladas, registradas como P3 em todas as rodadas de teste.
 
-## R26 — Oportunidades (impacto × esforço)
-Impacto vai de 1 a 5: quantas personas, quanto dinheiro ou tempo, frequência. Esforço vai de 1 a 5: código novo, risco e testes. Nota = impacto × (6 − esforço).
+Restrição **Zero-API**: nada de servidor, conta, chave paga ou envio automático. Tudo roda no aparelho, em links `wa.me` ou na impressão do navegador.
 
-| # | Oportunidade | Personas | Impacto | Esforço | Nota | Zero-API |
+Squads consultados (simulados): innovation, research, product-engineering, ux-ui, market-study.
+
+## R26 — Pontuação (impacto × esforço)
+**Impacto (1–5):** soma de quatro fatores:
+- quantas personas pedem;
+- quanto dinheiro ou tempo poupa;
+- com que frequência é usado;
+- se evita um erro.
+
+**Esforço (1–5):** código novo, risco de regressão e testes.
+
+**Nota** = impacto × (6 − esforço).
+
+Antes de pontuar, conferi o código: duas lacunas **já estavam atendidas** e foram fechadas sem código novo.
+
+| # | Lacuna (persona) | Impacto | Esforço | Nota | Zero-API | Decisão |
 |---|---|---|---|---|---|---|
-| F1 | Lembrete da véspera em 1 toque (agenda → WhatsApp com texto pronto) | E-BAR, E-PET, C-BAR-2 | 5 | 2 | 20 | sim (link wa.me) |
-| F2 | Link direto de um produto (`#item=`) para mandar no direct ou no WhatsApp | E-MOD, E-FLO, E-LAN | 5 | 2 | 20 | sim |
-| F3 | Mais vendidos da semana na Gestão (ranking com quantidade e receita) | E-LAN, E-PAD | 4 | 1 | 20 | sim (dados locais) |
-| F4 | Imprimir a lista de produção ou entregas do dia (folha A4 limpa) | E-PAD, E-FLO | 4 | 2 | 16 | sim (print CSS) |
-| F5 | Histórico por placa na oficina | E-OFI | 3 | 2 | 12 | sim |
-| F6 | Lembrete de banho recorrente (15/30 dias) | E-PET | 3 | 3 | 9 | sim |
-| F7 | Prévia do cartão da floricultura antes de enviar | C-FLO-1 | 3 | 2 | 12 | sim |
-| F8 | Tempo estimado de entrega antes de pedir (lanchonete) | C-LAN-1 | 3 | 2 | 12 | sim (config do lojista) |
-| F9 | Remarcar com o mesmo barbeiro do último corte | C-BAR-2 | 2 | 3 | 6 | sim |
-| — | Pagamento por cartão, rastreio de entregador, notificação push | vários | — | — | — | **não**: exigem servidor ou API paga |
+| F1 | Lembrete da véspera em 1 toque na agenda (E-BAR) | 5 | 2 | **20** | sim (wa.me) | **Entra — R27** |
+| F2 | Link direto de um produto para o direct/WhatsApp (E-MOD; serve a todos) | 5 | 2 | **20** | sim (`#item=`) | **Entra — R28** |
+| F7 + G-FLO-CARTOES | Prévia do cartão antes de enviar (C-FLO-1) + imprimir os cartões das entregas do dia (E-FLO) | 4 | 2 | **16** | sim (impressão) | **Entra — R29** |
+| F5 | Histórico de serviços pela placa (E-OFI) | 3 | 2 | **12** | sim (dados locais) | **Entra — R30** |
+| F3 | Mais vendidos da semana (E-LAN) | — | — | — | — | **Já existia:** "Mais vendidos (7 dias)" no painel da Gestão (`renderDashboard`). Fechada. |
+| F4 | Imprimir a lista de produção (E-PAD) | — | — | — | — | **Já existia:** aba Produção da padaria tem "Imprimir lista" e a impressão da Gestão sai limpa (r18). Fechada. |
+| F8 | Tempo estimado de entrega antes de pedir (C-LAN-1) | 3 | 3 | 9 | sim | **Fica fora:** exige que o lojista mantenha um tempo médio atualizado. Um prazo errado na vitrine vira reclamação. Volta quando houver um campo de "tempo médio" validado com lojistas. |
+| F6 | Lembrete de banho recorrente (E-PET) | 3 | 3 | 9 | sim | **Fica fora:** o petshop de exemplo vende produtos, não agenda banho. O lembrete de recompra de ração já existe. Banho pede uma agenda de serviço no petshop, que é escopo maior. |
+| F9 | Remarcar com o mesmo barbeiro (C-BAR-2) | 2 | 3 | 6 | sim | **Fica fora:** a r22 passou a pedir horário novo ao repetir. Guardar a preferência de barbeiro mexe de novo nesse fluxo. Nota baixa. |
+| — | Cartão de crédito no app, rastreio do entregador, notificação push | — | — | — | **não** | **Fora por princípio:** exigem servidor, gateway pago ou conta. Quebrariam o Zero-API. |
 
-Corte: entram as notas ≥ 12, até o limite de 4 rodadas (R27–R30). A decisão final sai na R26, depois das rodadas 11 a 25.
+## R27–R30 — Implementação
+Cada feature segue o mesmo método das rodadas de teste:
+1. o teste é escrito antes e falha;
+2. a feature é implementada;
+3. a suíte inteira fica verde;
+4. o gate roda em navegador real;
+5. sai uma nota em `evidence/v19/rNN/` e um relatório em `docs/v19/rodadas/rNN.md`.
+
+| Rodada | Feature | Situação |
+|---|---|---|
+| R27 | F1 Lembrete da véspera | ver r27 |
+| R28 | F2 Link do produto | ver r28 |
+| R29 | F7 Cartão: prévia + impressão do dia | ver r29 |
+| R30 | F5 Histórico pela placa | ver r30 |
+
+## R31 — Avaliação pelas personas
+Ver seção ao final, preenchida na R31.
