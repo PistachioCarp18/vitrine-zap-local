@@ -40,9 +40,17 @@
     const items = [];
     const dropped = [];
     let repriced = 0;
+    let needsSlot = false;
     (Array.isArray(savedItems) ? savedItems : []).forEach(saved => {
       const current = byId.get(saved && saved.id);
       if (!current || current.paused) { dropped.push((saved && saved.name) || '?'); return; }
+      // v19 r22: horário de agenda não se repete (o cliente escolhe um novo); tamanho que saiu do produto não volta.
+      let variant = String(saved.selectedVariant || '');
+      if (/^Horário /.test(variant)) { variant = ''; needsSlot = true; }
+      const size = (variant.match(/Tam\. ([^•]+)/) || [])[1];
+      if (size && Array.isArray(current.sizes) && current.sizes.length && !current.sizes.includes(size.trim())) {
+        dropped.push(`${saved.name || current.name} (Tam. ${size.trim()})`); return;
+      }
       let price = Number(current.price || 0);
       if (saved.selectedPack) {
         const pack = (current.packOptions || []).find(p => p.label === saved.selectedPack);
@@ -54,9 +62,10 @@
       const oldExtras = (saved.selectedExtras || []).reduce((s, e) => s + Number(e.price || 0), 0);
       const newExtras = selectedExtras.reduce((s, e) => s + Number(e.price || 0), 0);
       if (price !== Number(saved.price || 0) || oldExtras !== newExtras) repriced += 1;
-      items.push({ ...current, cartKey: saved.cartKey, qty: Math.max(1, Number(saved.qty || 1)), selectedPack: saved.selectedPack || '', selectedVariant: saved.selectedVariant || '', itemNote: saved.itemNote || '', selectedExtras, price });
+      const qty = Math.min(99, Math.max(1, Math.floor(Number(saved.qty) || 1)));
+      items.push({ ...current, cartKey: saved.cartKey, qty, selectedPack: saved.selectedPack || '', selectedVariant: variant, itemNote: saved.itemNote || '', selectedExtras, price });
     });
-    return { items, dropped, repriced };
+    return { items, dropped, repriced, needsSlot };
   }
 
   function escapeHtml(value) {

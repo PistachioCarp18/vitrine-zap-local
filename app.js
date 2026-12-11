@@ -1223,7 +1223,7 @@
           </label>
           <label class="field-label">Profissional
             <select id="sched-window" class="select-input">
-              ${profs.map(p => `<option value="${p}">${p}</option>`).join('')}
+              ${profs.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('')}
             </select>
           </label>
         </div>
@@ -1969,9 +1969,15 @@
     }
     cart = rec.items;
     cart.forEach(i => { if (i.cartKey) osApprovedMap[i.cartKey] = true; });
+    const verticalKey = state.vertical || state.id || 'lanchonete';
+    // v19 r22: agenda — usa o horário escolhido agora na agenda; sem escolha, avisa para escolher.
+    if (verticalKey === 'barbearia' || rec.needsSlot) {
+      cart.forEach(i => { if (!i.selectedVariant && Array.isArray(i.slots) && i.slots.length) i.selectedVariant = globalBookingSlot ? `Horário ${globalBookingSlot}` : ''; });
+    }
     renderCatalog();
     renderCart();
     const notes = [];
+    if (rec.needsSlot) notes.push(globalBookingSlot ? `horário ${globalBookingSlot} (confira na agenda)` : 'escolha o horário na agenda');
     if (rec.dropped.length) notes.push(`${rec.dropped.length} item(ns) indisponível(is) removido(s)`);
     if (rec.repriced) notes.push('preços atualizados');
     showToast(notes.length ? `Último pedido carregado: ${notes.join(', ')}.` : 'Último pedido carregado!');
@@ -2214,6 +2220,10 @@
   function validateOrder() {
     const { activeItems } = getTotalsWithPromos();
     if (!activeItems.length) { showToast('Escolha pelo menos 1 item antes de enviar.'); return false; }
+    if (hasMech('slot-picker') && activeItems.some(i => Array.isArray(i.slots) && i.slots.length && !/^Horário /.test(i.selectedVariant || ''))) {
+      showToast('Escolha um horário na agenda antes de reservar.');
+      return false;
+    }
     const custName = document.getElementById('cust-name').value.trim();
     if (!custName) { markFieldError('cust-name', 'Escreva seu nome para a loja saber de quem é o pedido.'); return false; }
     if (paymentMethod === 'Dinheiro') {

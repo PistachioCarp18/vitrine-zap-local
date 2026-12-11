@@ -407,6 +407,7 @@ export function startRound(n, { personas = () => true, gateWidths = [320, 360, 3
         if (niche === 'lanchonete') g[`troco:${niche}`] = await changeCheck(niche);
         g[`link-loja:${niche}`] = await brandLinkCheck(niche);
         g[`busca:${niche}`] = await searchCheck(niche);
+        if (niche === 'barbearia') g[`repetir-horário:${niche}`] = await reorderSlotCheck(niche);
         if (niche === 'petshop' || niche === 'oficina') g[`lgpd-gestão:${niche}`] = await forgetCustomerCheck(niche);
         const wc = (await worstCase(niche)).filter(f => f.sev !== 'P3');
         g[`extremos:${niche}`] = wc.length ? wc.map(f => `${f.screen}: ${f.detail}`).join(' | ') : 'ok';
@@ -965,4 +966,30 @@ export async function searchCheck(niche = 'petshop') {
   if (!/Nada encontrado/.test(empty) || injected) bad.push('vazio sem mensagem ou com HTML injetado');
   if (!clear || !back || !focusOk) bad.push(`Limpar busca: botão=${!!clear} cards=${back} foco=${focusOk}`);
   return bad.length ? bad.join('; ') : 'ok';
+}
+
+// "Pedir de novo" na barbearia: não pode reaproveitar o horário da última reserva.
+export async function reorderSlotCheck(niche = 'barbearia') {
+  const f0 = await frame(`/?vertical=${niche}&demo=0&ro0=${Date.now()}`, 390, 844);
+  const st = JSON.parse(f0.W.localStorage.getItem('vitrine_zap_local_state_v8'));
+  f0.f.remove();
+  const it = st.items.find(i => Array.isArray(i.slots) && i.slots.length) || st.items[0];
+  const keys = Object.keys(localStorage).filter(k => k.startsWith('vitrine_zap_last_cart_v1'));
+  const saved = [{ id: it.id, name: it.name, price: it.price, qty: 1, cartKey: it.id + '|old', selectedVariant: 'Horário 06:00' }];
+  (keys.length ? keys : ['vitrine_zap_last_cart_v1', `vitrine_zap_last_cart_v1_${niche}`]).forEach(k => localStorage.setItem(k, JSON.stringify(saved)));
+  const { f, W, D } = await frame(`/?demo=0&ro=${Date.now()}`, 390, 844);
+  const btn = D.querySelector('#reorder-banner button');
+  if (!btn) { f.remove(); return 'banner Pedir de novo não apareceu'; }
+  btn.click(); await wait(400);
+  const toast = [...D.querySelectorAll('.toast')].map(t => t.textContent).join(' ');
+  D.getElementById('wizard-next-btn')?.click(); await wait(200);
+  D.getElementById('cust-name').value = 'Cliente';
+  let opened = ''; W.open = (x) => { opened = String(x); return null; };
+  D.getElementById('send-wa-btn').click(); await wait(300);
+  const msg = decodeURIComponent((opened.split('text=')[1] || '').replace(/\+/g, ' '));
+  f.remove();
+  Object.keys(localStorage).filter(k => k.startsWith('vitrine_zap')).forEach(k => localStorage.removeItem(k));
+  if (/06:00/.test(msg)) return 'reserva repetida saiu com o horário antigo 06:00';
+  if (!/horário/i.test(toast) && !/Horário \d\d:\d\d/.test(msg)) return `sem aviso de horário (${toast})`;
+  return 'ok';
 }
