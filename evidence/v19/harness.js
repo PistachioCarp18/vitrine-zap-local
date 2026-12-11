@@ -413,6 +413,7 @@ export function startRound(n, { personas = () => true, gateWidths = [320, 360, 3
         if (['barbearia', 'petshop', 'padaria', 'floricultura'].includes(niche)) g[`lembrete-véspera:${niche}`] = await eveReminderCheck(niche);
         g[`link-catálogo:${niche}`] = await catalogLinkCheck(niche);
         if (niche === 'floricultura') g['cartões-do-dia'] = await dayCardsCheck();
+        if (niche === 'oficina') g['histórico-placa'] = await plateHistoryCheck();
         if (niche === 'petshop' || niche === 'oficina') g[`lgpd-gestão:${niche}`] = await forgetCustomerCheck(niche);
         const wc = (await worstCase(niche)).filter(f => f.sev !== 'P3');
         g[`extremos:${niche}`] = wc.length ? wc.map(f => `${f.screen}: ${f.detail}`).join(' | ') : 'ok';
@@ -1170,5 +1171,45 @@ export async function dayCardsCheck() {
   if (!snap.cls) bad.push('imprimiu o painel inteiro');
   if (!cleaned) bad.push('tela ficou no modo impressão');
   if (!/\(2\)/.test(label)) bad.push(`botão sem contagem: ${label}`);
+  return bad.length ? bad.join('; ') : 'ok';
+}
+
+// F5: histórico pela placa (oficina) — digitação, foco preservado, anúncio, placa com traço.
+export async function plateHistoryCheck() {
+  const S = window.VitrineStore || (await import('/src/store.js?ph=' + Date.now()));
+  const enc = S.encodeOrderImport || S.default?.encodeOrderImport;
+  const mk = (id, plate, svc, daysAgo) => { const d = new Date(Date.now() - daysAgo * 864e5); return enc({ id, createdAt: d.toISOString(), storeId: 'oficina', customerName: 'Rui Prado', customerPhone: '15981112222', vehiclePlate: plate, vehicleModel: 'Onix 1.0 2019', total: 300, items: [{ id: 'i', name: svc, qty: 1, price: 300 }] }); };
+  for (const tok of [mk('PH-1', 'FTR-1A23', 'Troca de óleo', 100), mk('PH-2', 'ftr1a23', 'Pastilhas de freio', 10), mk('PH-3', 'GHK2B34', 'Outro carro', 5)]) {
+    const { f } = await frame(`/?vertical=oficina&demo=0&ph=${Date.now()}#pedido=${tok}`, 390, 844); await wait(600); f.remove();
+  }
+  const c = await frame(`/?vertical=oficina&demo=0&admin=1&aba=os&ph2=${Date.now()}`, 360, 780);
+  const { W, D } = c;
+  await until(() => D.getElementById('biz-plate-search'), 4000);
+  const input = D.getElementById('biz-plate-search');
+  input.focus();
+  for (const ch of 'ftr 1a2') { input.value += ch; input.dispatchEvent(new W.Event('input', { bubbles: true })); }
+  await wait(150);
+  const partial = D.getElementById('biz-plate-result').textContent;
+  input.value += '3'; input.dispatchEvent(new W.Event('input', { bubbles: true })); await wait(150);
+  const res = D.getElementById('biz-plate-result');
+  const text = res.textContent;
+  const focusKept = D.activeElement === input;
+  const live = res.getAttribute('aria-live');
+  const labelled = !!D.querySelector('label[for="biz-plate-search"]');
+  const overflow = D.documentElement.scrollWidth > W.innerWidth + 1;
+  input.value = 'ZZZ9Z99'; input.dispatchEvent(new W.Event('input', { bubbles: true })); await wait(100);
+  const none = D.getElementById('biz-plate-result').textContent;
+  c.f.remove();
+  Object.keys(localStorage).filter(k => k.startsWith('vitrine_zap')).forEach(k => localStorage.removeItem(k));
+  const bad = [];
+  if (!/2 visita/.test(text)) bad.push(`esperava 2 visitas: ${text.slice(0, 80)}`);
+  if (text.indexOf('Pastilhas') < 0 || text.indexOf('Pastilhas') > text.indexOf('Troca de óleo')) bad.push('ordem errada (mais recente primeiro)');
+  if (/Outro carro/.test(text)) bad.push('misturou outro carro');
+  if (!/2 visita/.test(partial)) bad.push('busca parcial não achou');
+  if (!focusKept) bad.push('perdeu o foco ao digitar');
+  if (live !== 'polite') bad.push('resultado não é anunciado');
+  if (!labelled) bad.push('campo sem rótulo');
+  if (overflow) bad.push('estoura a largura em 360px');
+  if (!/Nenhum serviço para a placa ZZZ9Z99/.test(none)) bad.push('placa desconhecida sem mensagem');
   return bad.length ? bad.join('; ') : 'ok';
 }

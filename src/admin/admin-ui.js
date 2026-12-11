@@ -302,10 +302,28 @@
         }).join('') : '<p class="biz-empty">Ninguém para lembrar nesta semana.</p>'}</div>`;
     }
 
+    // v19 r30 (F5): histórico pela placa.
+    let plateQuery = '';
+    function plateResultHtml(orders) {
+      const h = A.plateHistory(orders, plateQuery);
+      if (h.plate.length < 3) return '<p class="biz-muted">Digite ao menos 3 letras ou números da placa.</p>';
+      if (!h.visits.length) return `<p class="biz-muted">Nenhum serviço para a placa ${esc(h.plate)} neste aparelho.</p>`;
+      return `<p><strong>${h.visits.length} visita(s)</strong>${h.vehicle ? ` • ${esc(h.vehicle)}` : ''} • total ${brl(h.total)}</p>
+        <ol class="biz-timeline">${h.visits.map(x => `<li><span class="biz-time num-tabular">${esc(dayLabel(x.day))}</span>
+          <div><strong class="mono">${esc(x.plate)}</strong> ${esc(x.services || 'Serviço')} <span class="biz-muted">• ${esc(x.customer)} • ${brl(x.total)} • ${esc(A.statusLabel(vertical(), x.status))}</span></div></li>`).join('')}</ol>`;
+    }
+    function renderPlateHistory(orders) {
+      return `<section class="biz-card biz-plate"><h3>Histórico pela placa</h3>
+        <label for="biz-plate-search" class="field-label-text">Placa do carro</label>
+        <input type="search" id="biz-plate-search" class="text-input mono" data-action="plate-search" value="${esc(plateQuery)}" placeholder="Ex.: FTR1A23" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+        <div id="biz-plate-result" aria-live="polite">${plateResultHtml(orders)}</div>
+      </section>`;
+    }
+
     function renderOs(orders) {
       const v = vertical();
       const cols = spec().statuses.filter(s => s.id !== 'cancelado' && s.id !== 'entregue');
-      return `<div class="biz-kanban biz-kanban-4">${cols.map(c => {
+      return `${renderPlateHistory(orders)}<div class="biz-kanban biz-kanban-4">${cols.map(c => {
         const list = orders.filter(o => A.normalizeStatus(v, o.status) === c.id);
         return `<section class="biz-col"><h3>${esc(c.label)} <span class="num-tabular">${list.length}</span></h3>${list.length ? list.map(o => orderCard(o)).join('') : '<p class="biz-empty">Vazio</p>'}</section>`;
       }).join('')}</div>`;
@@ -539,6 +557,16 @@
       else if (action === 'print-cards') printDayCards();
     }
 
+    function onInput(e) {
+      const t = e.target;
+      if (!t.dataset || t.dataset.action !== 'plate-search') return;
+      if (t.dataset.action === 'plate-search') {
+        plateQuery = t.value;
+        const box = el('biz-plate-result');
+        if (box) box.innerHTML = plateResultHtml(loadOrders().orders);
+      }
+    }
+
     function onChange(e) {
       const t = e.target;
       if (!t.dataset || !el('business-admin').contains(t)) return;
@@ -617,6 +645,7 @@
     function bind() {
       el('business-admin').addEventListener('click', onClick);
       el('business-admin').addEventListener('change', onChange);
+      el('business-admin').addEventListener('input', onInput);
       el('business-admin').addEventListener('keydown', onKeydown);
       el('close-admin-btn').addEventListener('click', close);
     }

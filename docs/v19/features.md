@@ -40,12 +40,17 @@ Cada feature segue o mesmo método das rodadas de teste:
 4. o gate roda em navegador real;
 5. sai uma nota em `evidence/v19/rNN/` e um relatório em `docs/v19/rodadas/rNN.md`.
 
-| Rodada | Feature | Situação |
-|---|---|---|
-| R27 | F1 Lembrete da véspera | ver r27 |
-| R28 | F2 Link do produto | ver r28 |
-| R29 | F7 Cartão: prévia + impressão do dia | ver r29 |
-| R30 | F5 Histórico pela placa | ver r30 |
+| Rodada | Feature | Situação | Commit |
+|---|---|---|---|
+| R27 | **F1 Lembrete da véspera** | **Entregue.** Barbearia, **petshop**, padaria e floricultura: seção "Lembrar amanhã X/Y" + aviso no painel; 1 toque abre o WhatsApp com a mensagem pronta e marca "✓ Lembrado". | 5ea2d2e |
+| R28 | **F2 Link do produto** | **Entregue,** junto com a correção de um **P0**: o link da loja levava o catálogo de **exemplo**. Agora leva o catálogo do lojista (até 60 produtos, sem fotos). "Enviar este produto" na ficha abre a ficha certa no aparelho do cliente. | 9c30995 |
+| R29 | **F7 Cartão dedicatória** | **Entregue:** "Imprimir cartões do dia (N)" (folha só de cartões; surpresa sem remetente). A prévia para o cliente **já existia** e ganhou escape. | bd7b0ce |
+| R30 | **F5 Histórico pela placa** | **Entregue:** busca na aba de OS da oficina. Limite: cobre os pedidos deste aparelho dos últimos 180 dias (retenção LGPD). | r30 |
+
+### Limites conhecidos (honestos)
+- **Fotos:** não viajam no link da loja, porque deixariam o link grande demais para o WhatsApp. O cliente vê a arte do nicho. Fotos no link exigiriam hospedagem, o que quebraria o Zero-API.
+- **Lojas com mais de 60 produtos:** o link leva os 60 primeiros, e o lojista é avisado ao copiar.
+- **Histórico e lembretes:** dependem dos pedidos registrados **neste aparelho** (botão "registrar na Gestão"). Sem servidor, não há sincronização entre aparelhos.
 
 ## R31 — Avaliação pelas personas
 Ver seção ao final, preenchida na R31.

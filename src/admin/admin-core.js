@@ -416,6 +416,32 @@
       .filter(c => c.message);
   }
 
+  // v19 r30 (F5): histórico do carro pela placa (só pedidos deste aparelho; anonimizados não aparecem).
+  function normalizePlate(p) { return String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function plateHistory(orders, query) {
+    const q = normalizePlate(query);
+    if (q.length < 3) return { plate: q, vehicle: '', visits: [], total: 0 };
+    const visits = (orders || [])
+      .filter(o => o.status !== 'cancelado' && normalizePlate(o.vehiclePlate).includes(q))
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+      .map(o => ({
+        id: o.id,
+        day: localIsoDate(o.createdAt),
+        plate: normalizePlate(o.vehiclePlate),
+        vehicle: o.vehicleModel || '',
+        customer: o.customerName || '',
+        status: o.status,
+        services: (o.items || []).map(i => i.name).filter(Boolean).join(' + '),
+        total: Number(o.total || 0),
+      }));
+    return {
+      plate: q,
+      vehicle: (visits.find(v => v.vehicle) || {}).vehicle || '',
+      visits,
+      total: Math.round(visits.reduce((s, v) => s + v.total, 0) * 100) / 100,
+    };
+  }
+
   // Barbearia: horarios livres = slots do catalogo menos os ocupados.
   function freeSlots(items, agenda) {
     const all = new Set();
@@ -635,6 +661,7 @@
     petReorderReminders,
     eveReminders,
     dayCards,
+    plateHistory,
     dayAgenda,
     freeSlots,
     barberCommissions,
