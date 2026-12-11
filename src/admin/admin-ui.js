@@ -399,7 +399,7 @@
           ${Object.keys(c.byMethod).length ? `<ol class="biz-rank">${Object.entries(c.byMethod).map(([m, v]) => `<li><span>${esc(m)}</span><strong class="num-tabular">${brl(v)}</strong></li>`).join('')}</ol>` : '<p class="biz-muted">Sem vendas nesta data.</p>'}
         </section>
         <div class="biz-order-actions">
-          <button type="button" class="btn btn-secondary btn-sm" data-action="export-csv">Exportar CSV</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-action="export-csv">Baixar planilha (Excel)</button>
           <button type="button" class="btn btn-secondary btn-sm" data-action="print">Imprimir fechamento</button>
         </div>`;
     }
@@ -443,9 +443,13 @@
     function exportCsv(orders) {
       const { exportOrdersCsv } = root.VitrineStore;
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([exportOrdersCsv(orders)], { type: 'text/csv;charset=utf-8' }));
+      const url = URL.createObjectURL(new Blob(['\uFEFF' + exportOrdersCsv(orders, { statusLabel: (s) => A.statusLabel(vertical(), s) })], { type: 'text/csv;charset=utf-8' }));
+      a.href = url;
       a.download = `vitrine-zap-${vertical()}-${today()}.csv`;
+      document.body.appendChild(a);
       a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function onClick(e) {

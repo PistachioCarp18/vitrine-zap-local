@@ -268,17 +268,31 @@
     return `"${s.replace(/"/g, '""')}"`;
   }
 
-  function exportOrdersCsv(orders) {
-    const header = 'ID,Data,Cliente,Canal,Pagamento,Itens,Total';
+  // v19 r23: planilha no padrão do Excel/Google Planilhas em português — separador ";", decimal com vírgula,
+  // data/hora local legível, status e o que foi vendido. O BOM UTF-8 é posto no download (admin-ui).
+  function csvLocalDateTime(iso) {
+    const d = new Date(iso);
+    if (!iso || Number.isNaN(d.getTime())) return '';
+    const p = (n) => String(n).padStart(2, '0');
+    return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+
+  function exportOrdersCsv(orders, options = {}) {
+    const label = typeof options.statusLabel === 'function'
+      ? options.statusLabel
+      : (s) => { const t = String(s || ''); return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''; };
+    const header = 'ID;Data;Cliente;Status;Canal;Pagamento;Produtos;Itens;Total';
     const rows = (orders || []).map(o => [
       o.id || '',
-      o.createdAt || '',
+      csvLocalDateTime(o.createdAt),
       csvCell(o.customerName),
+      csvCell(label(o.status)),
       csvCell(o.channel),
       csvCell(o.paymentMethod),
-      Number(o.itemCount || 0),
-      Number(o.total || 0).toFixed(2),
-    ].join(','));
+      csvCell((o.items || []).map(i => `${Number(i.qty || 1)}× ${i.name || ''}${i.variant ? ` (${i.variant})` : ''}`).join(' | ')),
+      Number(o.itemCount || (o.items || []).reduce((a, i) => a + Number(i.qty || 1), 0) || 0),
+      Number(o.total || 0).toFixed(2).replace('.', ','),
+    ].join(';'));
     return [header, ...rows].join('\n');
   }
 

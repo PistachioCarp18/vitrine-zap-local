@@ -266,7 +266,7 @@ test('24. VitrineStore persiste pedidos, perfil pet, getLastOrder e exportOrders
   s.recordOrder({ customerName: 'Ana', channel: 'WhatsApp', total: 169.9 });
   assert.equal(s.getLastOrder().items.length, 1);
   assert.equal(s.getDailySummary().count, 1); // v19 r13: data local (sem prefixo), não UTC — o teste quebrava entre 21h e 0h em Brasília
-  assert.ok(exportOrdersCsv(s.loadHistory()).startsWith('ID,Data,Cliente'));
+  assert.ok(exportOrdersCsv(s.loadHistory()).startsWith('ID;Data;Cliente')); // v19 r23: separador do Excel pt-BR
 });
 
 test('25. NICHE_PRESETS define 4 layoutModes e 4 brandArchetypes unicos (sem design generico)', () => {

@@ -408,6 +408,7 @@ export function startRound(n, { personas = () => true, gateWidths = [320, 360, 3
         g[`link-loja:${niche}`] = await brandLinkCheck(niche);
         g[`busca:${niche}`] = await searchCheck(niche);
         if (niche === 'barbearia') g[`repetir-horário:${niche}`] = await reorderSlotCheck(niche);
+        g[`planilha:${niche}`] = await csvCheck(niche);
         if (niche === 'petshop' || niche === 'oficina') g[`lgpd-gestão:${niche}`] = await forgetCustomerCheck(niche);
         const wc = (await worstCase(niche)).filter(f => f.sev !== 'P3');
         g[`extremos:${niche}`] = wc.length ? wc.map(f => `${f.screen}: ${f.detail}`).join(' | ') : 'ok';
@@ -992,4 +993,28 @@ export async function reorderSlotCheck(niche = 'barbearia') {
   if (/06:00/.test(msg)) return 'reserva repetida saiu com o horário antigo 06:00';
   if (!/horário/i.test(toast) && !/Horário \d\d:\d\d/.test(msg)) return `sem aviso de horário (${toast})`;
   return 'ok';
+}
+
+// Planilha baixada pela Gestão: BOM UTF-8, ";" e vírgula decimal, data local, acentos intactos.
+export async function csvCheck(niche = 'padaria') {
+  const { f, W, D } = await frame(`/?vertical=${niche}&admin=1&aba=cash&csv=${Date.now()}`, 1366, 768);
+  await until(() => D.querySelector('[data-action="export-csv"]'), 4000);
+  let blob = null;
+  const orig = W.URL.createObjectURL;
+  W.URL.createObjectURL = (b) => { blob = b; return orig.call(W.URL, b); };
+  W.HTMLAnchorElement.prototype.click = function () {};
+  D.querySelector('[data-action="export-csv"]').click(); await wait(200);
+  const bytes = blob ? new Uint8Array(await blob.arrayBuffer()) : new Uint8Array();
+  const hasBom = bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF;
+  const text = blob ? await blob.text() : '';
+  f.remove();
+  if (!text) return 'nenhum arquivo gerado';
+  const lines = text.replace(/^\uFEFF/, '').split('\n');
+  const bad = [];
+  if (!hasBom) bad.push('sem BOM UTF-8');
+  if (!lines[0].startsWith('ID;Data;Cliente;Status')) bad.push('cabeçalho fora do padrão');
+  if (lines.length < 2) bad.push('sem pedidos');
+  if (lines.slice(1).some(l => !/^[^;]*;\d\d\/\d\d\/\d{4} \d\d:\d\d;/.test(l))) bad.push('data fora do formato local');
+  if (lines.slice(1).some(l => !/;\d+,\d\d$/.test(l))) bad.push('total sem vírgula decimal');
+  return bad.length ? bad.join('; ') : 'ok';
 }
