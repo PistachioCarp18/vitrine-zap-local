@@ -365,6 +365,37 @@
     return rows.map(r => ({ ...r, conflict: Boolean(r.slot && r.status !== 'faltou' && bySlot[r.slot] > 1) }));
   }
 
+  // v19 r27 (F1): lembrete da véspera — quem tem horário/encomenda amanhã, com a mensagem pronta para o WhatsApp.
+  const EVE_VERTICALS = ['barbearia', 'petshop', 'padaria', 'floricultura'];
+  function shortBrDate(iso) {
+    const [y, m, d] = String(iso).split('-').map(Number);
+    const wd = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][new Date(y, m - 1, d).getDay()];
+    return `${wd}, ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`;
+  }
+  function eveReminders(orders, todayIso, vertical, storeName = '') {
+    if (!EVE_VERTICALS.includes(vertical)) return [];
+    const tomorrow = addDaysIso(todayIso, 1);
+    const when = shortBrDate(tomorrow);
+    const store = String(storeName || 'loja').trim();
+    return (orders || [])
+      .filter(o => o.scheduleDate === tomorrow && !['cancelado', 'faltou', 'entregue', 'atendido'].includes(o.status) && normalizePhone(o.customerPhone))
+      .map(o => {
+        const first = String(o.customerName || '').trim().split(' ')[0] || 'tudo bem';
+        const slot = slotOf(o);
+        const service = vertical === 'barbearia' || vertical === 'petshop';
+        const what = (o.items || []).map(i => (service ? i.name : `${Number(i.qty || 1)}× ${i.name}`)).filter(Boolean).join(service ? ' + ' : ', ');
+        let text;
+        if (vertical === 'barbearia' || vertical === 'petshop') {
+          text = `Oi, ${first}! Lembrete da ${store}: amanhã (${when})${slot ? ` às ${slot}` : ''} — ${what || 'seu horário'}. Responda 1 para confirmar ou 2 para remarcar.`;
+        } else {
+          const verb = vertical === 'floricultura' ? 'sai para entrega' : 'fica pronta';
+          text = `Oi, ${first}! Lembrete da ${store}: sua encomenda (${what || 'pedido'}) ${verb} amanhã (${when})${o.scheduleWindow ? `, ${o.scheduleWindow}` : ''}. Qualquer dúvida, é só responder.`;
+        }
+        return { id: o.id, name: o.customerName || 'Cliente', slot: slot || o.scheduleWindow || '', what, reminded: Boolean(o.remindedAt), link: buildWhatsAppLink(o.customerPhone, text) };
+      })
+      .sort((a, b) => String(a.slot || '99').localeCompare(String(b.slot || '99')));
+  }
+
   // Barbearia: horarios livres = slots do catalogo menos os ocupados.
   function freeSlots(items, agenda) {
     const all = new Set();
@@ -582,6 +613,7 @@
     productionPlan,
     depositsLedger,
     petReorderReminders,
+    eveReminders,
     dayAgenda,
     freeSlots,
     barberCommissions,

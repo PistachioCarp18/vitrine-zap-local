@@ -410,6 +410,7 @@ export function startRound(n, { personas = () => true, gateWidths = [320, 360, 3
         if (niche === 'barbearia') g[`repetir-horário:${niche}`] = await reorderSlotCheck(niche);
         g[`planilha:${niche}`] = await csvCheck(niche);
         if (niche === 'padaria' || niche === 'moda') g[`trocar-nicho:${niche}`] = await ownerSwitchCheck(niche);
+        if (['barbearia', 'petshop', 'padaria', 'floricultura'].includes(niche)) g[`lembrete-véspera:${niche}`] = await eveReminderCheck(niche);
         if (niche === 'petshop' || niche === 'oficina') g[`lgpd-gestão:${niche}`] = await forgetCustomerCheck(niche);
         const wc = (await worstCase(niche)).filter(f => f.sev !== 'P3');
         g[`extremos:${niche}`] = wc.length ? wc.map(f => `${f.screen}: ${f.detail}`).join(' | ') : 'ok';
@@ -1047,5 +1048,39 @@ export async function ownerSwitchCheck(niche = 'padaria') {
   if (toastBtn && !restored) bad.push('loja do lojista não voltou');
   if (/Vertical/i.test(toastText)) bad.push('aviso com jargão');
   if (!searchEmpty) bad.push('busca vazou para o outro nicho');
+  return bad.length ? bad.join('; ') : 'ok';
+}
+
+// F1: lembrete da véspera na Gestão (agenda/produção/entregas).
+export async function eveReminderCheck(niche = 'barbearia') {
+  const S = window.VitrineStore || (await import('/src/store.js?ev=' + Date.now()));
+  const enc = S.encodeOrderImport || S.default?.encodeOrderImport;
+  const d = new Date(); d.setDate(d.getDate() + 1);
+  const tomorrow = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const variant = niche === 'barbearia' || niche === 'petshop' ? 'Horário 14:00' : '';
+  const tok = enc({ id: 'EVE-1', createdAt: new Date().toISOString(), storeId: niche, customerName: 'Ana Lembrete', customerPhone: '15981112222', scheduleDate: tomorrow, scheduleWindow: variant ? '' : '08:00 - 10:00', total: 50, items: [{ id: 'i', name: 'Serviço X', qty: 1, price: 50, variant }] });
+  const { f } = await frame(`/?vertical=${niche}&demo=0&ev0=1#pedido=${tok}`, 390, 844); await wait(600); f.remove();
+  const tab = niche === 'padaria' ? 'production' : (niche === 'floricultura' ? 'deliveries' : 'agenda');
+  const ctx = await frame(`/?vertical=${niche}&demo=0&admin=1&aba=dashboard&ev=1`, 390, 844);
+  let { W, D } = ctx;
+  await until(() => D.getElementById('business-admin') && !D.getElementById('business-admin').hidden, 4000);
+  const alert = /para lembrar de amanhã/.test(D.getElementById('business-admin').textContent);
+  ctx.f.remove();
+  const c2 = await frame(`/?vertical=${niche}&demo=0&admin=1&aba=${tab}&ev2=1`, 390, 844);
+  W = c2.W; D = c2.D;
+  await until(() => D.querySelector('[data-action="remind"]'), 4000);
+  let opened = ''; W.open = (x) => { opened = String(x); return null; };
+  D.querySelector('[data-action="remind"]')?.click(); await wait(300);
+  const msg = decodeURIComponent((opened.split('text=')[1] || ''));
+  const marked = /✓ Lembrado/.test(D.getElementById('business-admin').textContent);
+  const focusIn = D.getElementById('business-admin').contains(D.activeElement);
+  c2.f.remove();
+  Object.keys(localStorage).filter(k => k.startsWith('vitrine_zap')).forEach(k => localStorage.removeItem(k));
+  const bad = [];
+  if (!alert) bad.push('painel sem aviso de lembretes');
+  if (!/wa\.me\/5515981112222/.test(opened)) bad.push('lembrete não abriu o WhatsApp da cliente');
+  if (!/Oi, Ana! Lembrete/.test(msg) || !/amanhã/.test(msg)) bad.push(`mensagem errada: ${msg.slice(0, 80)}`);
+  if (!marked) bad.push('não marcou como lembrado');
+  if (!focusIn) bad.push('foco saiu da Gestão');
   return bad.length ? bad.join('; ') : 'ok';
 }

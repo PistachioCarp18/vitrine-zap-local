@@ -28,7 +28,7 @@ Antes de pontuar, conferi o código: duas lacunas **já estavam atendidas** e fo
 | F3 | Mais vendidos da semana (E-LAN) | — | — | — | — | **Já existia:** "Mais vendidos (7 dias)" no painel da Gestão (`renderDashboard`). Fechada. |
 | F4 | Imprimir a lista de produção (E-PAD) | — | — | — | — | **Já existia:** aba Produção da padaria tem "Imprimir lista" e a impressão da Gestão sai limpa (r18). Fechada. |
 | F8 | Tempo estimado de entrega antes de pedir (C-LAN-1) | 3 | 3 | 9 | sim | **Fica fora:** exige que o lojista mantenha um tempo médio atualizado. Um prazo errado na vitrine vira reclamação. Volta quando houver um campo de "tempo médio" validado com lojistas. |
-| F6 | Lembrete de banho recorrente (E-PET) | 3 | 3 | 9 | sim | **Fica fora:** o petshop de exemplo vende produtos, não agenda banho. O lembrete de recompra de ração já existe. Banho pede uma agenda de serviço no petshop, que é escopo maior. |
+| F6 | Lembrete de banho **recorrente** (E-PET) | 3 | 3 | 9 | sim | **Fica fora a recorrência:** guardar "a cada 15/30 dias" por pet pede um cadastro de pet na Gestão (escopo maior). Parte da dor foi atendida na R27: a "Agenda Banho & Tosa" do petshop ganhou o lembrete da véspera. *Correção da R26:* o rascunho dizia que o petshop não tinha agenda; tem. |
 | F9 | Remarcar com o mesmo barbeiro (C-BAR-2) | 2 | 3 | 6 | sim | **Fica fora:** a r22 passou a pedir horário novo ao repetir. Guardar a preferência de barbeiro mexe de novo nesse fluxo. Nota baixa. |
 | — | Cartão de crédito no app, rastreio do entregador, notificação push | — | — | — | **não** | **Fora por princípio:** exigem servidor, gateway pago ou conta. Quebrariam o Zero-API. |
 

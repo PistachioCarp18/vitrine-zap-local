@@ -52,6 +52,10 @@ try {
   };
   await send('Runtime.enable');
   await sleep(1500);
+  for (let i = 0; i < 100; i++) {
+    try { if (await evaluate(`location.href.startsWith('http://localhost:4173') && document.readyState === 'complete'`)) break; } catch { /* carregando */ }
+    await sleep(200);
+  }
   await evaluate(`(async () => {
     if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
     for (const k of await caches.keys()) await caches.delete(k);

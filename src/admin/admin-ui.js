@@ -150,6 +150,8 @@
         const pending = A.depositsLedger(orders).filter(d => d.balance > 0);
         if (pending.length) out.push({ tab: 'deposits', tone: 'warn', text: `${pending.length} saldo(s) de sinal a receber` });
       }
+      const eve = A.eveReminders(orders, today(), v, getState().identity?.name || getState().storeName || '').filter(r => !r.reminded);
+      if (eve.length) out.push({ tab: v === 'padaria' ? 'production' : (v === 'floricultura' ? 'deliveries' : 'agenda'), tone: 'warn', text: `${eve.length} cliente(s) para lembrar de amanhã` });
       if (v === 'petshop') {
         const r = A.petReorderReminders(orders, today(), 3);
         if (r.length) out.push({ tab: 'reorder', tone: 'warn', text: `${r.length} cliente(s) para lembrar da recompra` });
@@ -254,7 +256,7 @@
 
     function renderProduction(orders) {
       const plan = A.productionPlan(orders, selectedDay);
-      return `${dayPicker('Produção de')}
+      return `${renderEveReminders(orders)}${dayPicker('Produção de')}
         <div class="biz-grid-2">
           <section class="biz-card"><h3>Lista de produção</h3>
             ${plan.items.length ? `<ol class="biz-rank">${plan.items.map(i => `<li><span>${esc(i.name)}</span><strong class="num-tabular">${i.qty} un.</strong></li>`).join('')}</ol>` : '<p class="biz-muted">Nada para produzir nesta data.</p>'}
@@ -279,7 +281,7 @@
     function renderAgenda(orders) {
       const agenda = A.dayAgenda(orders, selectedDay);
       const free = vertical() === 'barbearia' ? A.freeSlots(getState().items, agenda) : [];
-      return `${dayPicker('Agenda de')}
+      return `${renderEveReminders(orders)}${dayPicker('Agenda de')}
         ${vertical() === 'barbearia' ? `<p class="biz-muted">Horários livres: ${free.length ? free.map(f => `<span class="biz-slot">${esc(f)}</span>`).join(' ') : 'nenhum — dia cheio!'}</p>` : ''}
         ${agenda.some(a => a.conflict) ? `<p class="biz-alert">Conflito: dois clientes no mesmo horário (${esc([...new Set(agenda.filter(a => a.conflict).map(a => a.slot))].join(', '))}). Remarque um deles pelo WhatsApp.</p>` : ''}
         <ol class="biz-timeline">${agenda.length ? agenda.map(o => `<li${o.conflict ? ' class="is-conflict"' : ''}><span class="biz-time num-tabular">${esc(o.slot || o.scheduleWindow || '--:--')}</span>${orderCard(o)}</li>`).join('') : '<li class="biz-empty">Sem horários marcados.</li>'}</ol>`;
@@ -356,9 +358,23 @@
         }).join('')}</div>`;
     }
 
+    // v19 r27 (F1): lembrete da véspera em 1 toque.
+    function renderEveReminders(orders) {
+      const list = A.eveReminders(orders, today(), vertical(), getState().identity?.name || getState().storeName || '');
+      if (!list.length) return '';
+      const left = list.filter(r => !r.reminded).length;
+      return `<section class="biz-card biz-eve"><h3>Lembrar amanhã <span class="num-tabular">${left}/${list.length}</span></h3>
+        <p class="biz-muted">Um toque abre o WhatsApp com o lembrete pronto. Menos gente esquecendo, menos horário vazio.</p>
+        <div class="biz-list">${list.map(r => `<div class="biz-row">
+          <div><strong>${esc(r.name)}</strong> <span class="biz-muted num-tabular">${esc(r.slot)} • ${esc(r.what)}</span></div>
+          ${r.reminded ? `<span class="biz-pill" data-status="entregue" data-reminded="${esc(r.id)}" tabindex="-1">✓ Lembrado</span>`
+            : `<button type="button" class="btn btn-primary btn-sm" data-action="remind" data-id="${esc(r.id)}" data-wa="${esc(r.link)}" aria-label="Lembrar ${esc(r.name)} no WhatsApp">Lembrar no WhatsApp</button>`}
+        </div>`).join('')}</div></section>`;
+    }
+
     function renderDeliveries(orders) {
       const board = A.deliveriesBoard(orders, today(), 3);
-      return `${board.map(g => `<section class="biz-card"><h3>${esc(dayLabel(g.day))} <span class="num-tabular">${g.orders.length}</span></h3>
+      return `${renderEveReminders(orders)}${board.map(g => `<section class="biz-card"><h3>${esc(dayLabel(g.day))} <span class="num-tabular">${g.orders.length}</span></h3>
         <div class="biz-list">${g.orders.length ? g.orders.map(o => orderCard(o)).join('') : '<p class="biz-empty">Sem entregas.</p>'}</div></section>`).join('')}
         <button type="button" class="btn btn-secondary btn-sm" data-action="print">Imprimir cartões e rota</button>`;
     }
@@ -476,6 +492,11 @@
         const items = (getState().items || []).map(i => (i.id === btn.dataset.id ? { ...i, paused: !i.paused } : i));
         setItems(items);
         renderKeepingFocus([`[data-action="toggle-paused"][data-id="${CSS.escape(btn.dataset.id)}"]`]);
+      } else if (action === 'remind') {
+        if (btn.dataset.wa) window.open(btn.dataset.wa, '_blank', 'noopener');
+        patchOrder(btn.dataset.id, { remindedAt: new Date().toISOString() });
+        showToast('Lembrete aberto no WhatsApp ✔');
+        renderKeepingFocus(['[data-action="remind"]', `[data-reminded="${CSS.escape(btn.dataset.id)}"]`]);
       } else if (action === 'forget-customer') {
         const key = btn.dataset.key;
         const target = loadOrders().orders.filter(o => A.customerKeyOf(o) === key);
