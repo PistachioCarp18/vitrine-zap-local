@@ -809,7 +809,7 @@ button, .btn, .pill-btn, .seg-btn, .pay-pill, .qty-btn, .pack-chip, .slot-chip, 
   font-size: 0.72rem; font-weight: 700; cursor: pointer; flex-shrink: 0;
 }
 .barber-day-pill.active { background: #292118; color: #FBBF24; border-color: #D97706; }
-[data-ds="heritage-grooming"] .toolbar-top { display: none; }
+body[data-ds="heritage-grooming"]:not([data-catalog-size="large"]) .toolbar-top { display: none; }
 
 /* 2. MODA (Tech Apparel: Announcement + Benefit Strip + Swatches) */
 .fashion-announce-bar {

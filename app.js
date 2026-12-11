@@ -10,6 +10,7 @@
     calculateCartTotals,
     formatBrl,
     parseBrlInput,
+    searchMatches,
     formatBrDate,
     applyLinkContactSafety,
     evaluateStoreOpenStatus,
@@ -1607,12 +1608,13 @@
   function renderCatalog() {
     // Loja grande (mais de 8 itens) sempre mostra a busca, mesmo nas homes que escondem a barra.
     document.body.dataset.catalogSize = (state.items || []).filter(i => !i.paused).length > 8 ? 'large' : 'small';
-    const q = (document.getElementById('search-input').value || '').toLowerCase();
+    const rawQ = (document.getElementById('search-input').value || '').trim();
+    const q = rawQ;
     const verticalKey = state.vertical || state.id || 'lanchonete';
     let list = (state.items || []).filter(item => {
       if (item.paused) return false;
       const matchCat = activeCategory === 'Todos' || item.category === activeCategory;
-      const matchText = !q || item.name.toLowerCase().includes(q) || (item.description || '').toLowerCase().includes(q) || (item.sku || '').toLowerCase().includes(q);
+      const matchText = searchMatches(item, q);
       if (hasMech('slot-picker') && selectedBarberFilter !== 'Todos') {
         if (!String(item.barber || '').includes(selectedBarberFilter)) return false;
       }
@@ -1632,7 +1634,16 @@
     const grid = document.getElementById('catalog-grid');
     grid.className = 'catalog-grid';
     if (!list.length) {
-      grid.innerHTML = '<div class="cart-empty">Nenhum item encontrado para este filtro.</div>';
+      grid.innerHTML = rawQ
+        ? `<div class="cart-empty">Nada encontrado para “${escapeHtml(rawQ)}”. Tente outra palavra ou pergunte para a loja no WhatsApp.
+            <button type="button" id="clear-search-btn" class="btn btn-secondary btn-sm">Limpar busca</button></div>`
+        : '<div class="cart-empty">Nenhum item nesta categoria agora.</div>';
+      document.getElementById('clear-search-btn')?.addEventListener('click', () => {
+        const input = document.getElementById('search-input');
+        input.value = '';
+        renderCatalog();
+        input.focus();
+      });
       return;
     }
 

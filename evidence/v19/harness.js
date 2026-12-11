@@ -406,6 +406,7 @@ export function startRound(n, { personas = () => true, gateWidths = [320, 360, 3
         if (niche === 'padaria' || niche === 'floricultura') g[`data-encomenda:${niche}`] = await schedDateCheck(niche);
         if (niche === 'lanchonete') g[`troco:${niche}`] = await changeCheck(niche);
         g[`link-loja:${niche}`] = await brandLinkCheck(niche);
+        g[`busca:${niche}`] = await searchCheck(niche);
         if (niche === 'petshop' || niche === 'oficina') g[`lgpd-gestão:${niche}`] = await forgetCustomerCheck(niche);
         const wc = (await worstCase(niche)).filter(f => f.sev !== 'P3');
         g[`extremos:${niche}`] = wc.length ? wc.map(f => `${f.screen}: ${f.detail}`).join(' | ') : 'ok';
@@ -929,5 +930,39 @@ export async function forgetCustomerCheck(niche = 'petshop') {
   if (!/Bruno Fica/.test(listText)) bad.push('apagou o cliente errado');
   if (!/77\.5/.test(raw)) bad.push('valor da venda sumiu');
   if (!focusOk) bad.push('foco saiu da Gestão');
+  return bad.length ? bad.join('; ') : 'ok';
+}
+
+// Busca como o cliente digita: nome do 1º produto sem acento, em minúsculas e com as palavras trocadas.
+export async function searchCheck(niche = 'petshop') {
+  // A busca só aparece em loja com mais de 8 itens (r2): monta uma loja de 12 itens a partir do preset.
+  const f0 = await frame(`/?vertical=${niche}&demo=0&sc0=${Date.now()}`, 390, 844);
+  const st0 = JSON.parse(f0.W.localStorage.getItem('vitrine_zap_local_state_v8'));
+  f0.f.remove();
+  st0.items = [...st0.items, ...Array.from({ length: 12 }, (_, i) => ({ ...st0.items[i % st0.items.length], id: 'extra-' + i, name: `Produto extra ${i + 1}` }))];
+  localStorage.setItem('vitrine_zap_local_state_v8', JSON.stringify(st0));
+  const { f, W, D } = await frame(`/?demo=0&sc=${Date.now()}`, 390, 844);
+  const st = JSON.parse(W.localStorage.getItem('vitrine_zap_local_state_v8'));
+  const target = (st.items || []).find(i => !i.paused && /[à-úÀ-Ú]/.test(i.name)) || st.items[0];
+  const words = target.name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[\s-]+/).filter(w => w.length > 2);
+  const typed = words.slice(0, 2).reverse().join(' ');
+  const input = D.getElementById('search-input');
+  input.value = typed; input.dispatchEvent(new W.Event('input', { bubbles: true })); await wait(200);
+  const found = [...D.querySelectorAll('.card-open-btn')].some(b => b.textContent.includes(target.name) || (b.getAttribute('aria-label') || '').includes(target.name));
+  input.value = 'zzz<b>x'; input.dispatchEvent(new W.Event('input', { bubbles: true })); await wait(200);
+  const empty = D.getElementById('catalog-grid').textContent;
+  const injected = !!D.querySelector('#catalog-grid b');
+  const clear = D.getElementById('clear-search-btn');
+  clear?.click(); await wait(200);
+  const back = D.querySelectorAll('.card-open-btn').length;
+  const focusOk = D.activeElement === input;
+  const chain = (() => { const out = []; let e = input; while (e && e !== D.body) { const cs = W.getComputedStyle(e); if (cs.display === 'none' || cs.visibility !== 'visible') out.push((e.id || e.className || e.tagName) + ':' + cs.display + '/' + cs.visibility); e = e.parentElement; } return out.join(' > '); })();
+  const diag = `ativo=${D.activeElement?.id || D.activeElement?.className || D.activeElement?.tagName} visivel=${!!input.offsetParent} display=${W.getComputedStyle(input.closest('.sticky-filter-bar') || input).display} size=${D.body.dataset.catalogSize}`;
+  f.remove();
+  Object.keys(localStorage).filter(k => k.startsWith('vitrine_zap')).forEach(k => localStorage.removeItem(k));
+  const bad = [];
+  if (!found) bad.push(`"${typed}" não achou "${target.name}"`);
+  if (!/Nada encontrado/.test(empty) || injected) bad.push('vazio sem mensagem ou com HTML injetado');
+  if (!clear || !back || !focusOk) bad.push(`Limpar busca: botão=${!!clear} cards=${back} foco=${focusOk}`);
   return bad.length ? bad.join('; ') : 'ok';
 }

@@ -167,6 +167,18 @@
     return { ...state, whatsapp, pixKey, contact: { ...(state.contact || {}), whatsapp, pixKey } };
   }
 
+  // v19 r21: busca como o cliente digita no celular — sem acento, sem caixa, hífen = espaço, palavras em qualquer ordem.
+  function normalizeSearchText(text) {
+    return String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/[-_/.,;:()]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function searchMatches(item, query) {
+    const tokens = normalizeSearchText(query).split(' ').filter(Boolean);
+    if (!tokens.length) return true;
+    const hay = normalizeSearchText([item?.name, item?.description, item?.sku, item?.category].join(' '));
+    return tokens.every(t => hay.includes(t));
+  }
+
   // v19 r15: lê valor digitado pelo cliente ("R$ 1.000,50", "50", "12.5"); NaN se não for número.
   function parseBrlInput(text) {
     let s = String(text || '').replace(/[R$\s]/g, '');
@@ -421,6 +433,8 @@
     calculateSplitBill,
     calculateCartTotals,
     formatBrl,
+    normalizeSearchText,
+    searchMatches,
     applyLinkContactSafety,
     parseBrlInput,
     formatBrDate,
