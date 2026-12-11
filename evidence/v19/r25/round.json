@@ -1,0 +1,44 @@
+{
+  "round": 25,
+  "seconds": 472,
+  "summary": {
+    "sev": {
+      "P0": 0,
+      "P1": 0,
+      "P2": 0,
+      "P3": 31
+    },
+    "gateFail": [],
+    "niches": {
+      "barbearia": {
+        "cliente": 9.7,
+        "empreendedor": 9.8
+      },
+      "floricultura": {
+        "cliente": 9.7,
+        "empreendedor": 9.8
+      },
+      "lanchonete": {
+        "cliente": 9.7,
+        "empreendedor": 9.8
+      },
+      "moda": {
+        "cliente": 9.8,
+        "empreendedor": 9.8
+      },
+      "oficina": {
+        "cliente": 9.8,
+        "empreendedor": 9.8
+      },
+      "padaria": {
+        "cliente": 9.8,
+        "empreendedor": 9.8
+      },
+      "petshop": {
+        "cliente": 9.8,
+        "empreendedor": 9.8
+      }
+    },
+    "findings": []
+  }
+}

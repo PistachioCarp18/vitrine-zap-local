@@ -2411,7 +2411,7 @@
       const on = hasMech(id);
       return `<button type="button" class="mech-toggle-btn" data-mech="${id}" aria-pressed="${on ? 'true' : 'false'}">
         <span>${MECHANIC_LABELS[id] || id}</span>
-        <strong class="mono">${on ? 'ATIVA' : 'OFF'}</strong>
+        <strong class="mono">${on ? 'Ligado' : 'Desligado'}</strong>
       </button>`;
     }).join('');
     wrap.querySelectorAll('[data-mech]').forEach(btn => {
@@ -2907,7 +2907,7 @@
 
     document.getElementById('item-photo-input').addEventListener('change', async (e) => {
       pendingPhotoDataUrl = await compressImageToWebp(e.target.files[0]);
-      if (pendingPhotoDataUrl) showToast('Foto otimizada (WebP 320x320) pronta para salvar.');
+      if (pendingPhotoDataUrl) showToast('Foto pronta para salvar (já reduzida para abrir rápido no celular).');
     });
 
     document.getElementById('store-config-form').addEventListener('submit', (e) => {

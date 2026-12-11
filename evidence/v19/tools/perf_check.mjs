@@ -8,6 +8,7 @@ import path from 'node:path';
 
 const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const PORT = 9336;
+const BASE = process.env.BASE || 'http://localhost:4173';
 const niches = process.argv.slice(2).length ? process.argv.slice(2) : ['lanchonete', 'padaria', 'petshop', 'oficina', 'barbearia', 'moda', 'floricultura'];
 const profile = mkdtempSync(path.join(tmpdir(), 'vz-perf-'));
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
@@ -25,6 +26,7 @@ try {
   ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.method === 'Network.loadingFinished') bytes += m.params.encodedDataLength || 0; if (m.id && pending.has(m.id)) { const p = pending.get(m.id); pending.delete(m.id); m.error ? p.rej(new Error(m.error.message)) : p.res(m.result); } };
   await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
   await send('Network.setCacheDisabled', { cacheDisabled: true });
+  if (process.env.NO_SW) await send('Network.setBypassServiceWorker', { bypass: true });
   await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 780, deviceScaleFactor: 2, mobile: true });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: OBS });
   const measure = async (url, label) => {
@@ -45,11 +47,11 @@ try {
     return { label, firstCardMs: firstCard, lcpMs: load.lcp, clsLoad: +load.cls.toFixed(3), clsTotal: +after.cls.toFixed(3), shifts: after.shifts.slice(0, 6), domNodes: load.nodes, cards: load.cards, kb: Math.round(bytes / 1024) };
   };
   for (const niche of niches) {
-    const normal = await measure(`http://localhost:4173/?vertical=${niche}&demo=0&p=${Date.now()}`, 'normal');
+    const normal = await measure(`${BASE}/?vertical=${niche}&demo=0&p=${Date.now()}`, 'normal');
     await ev(`(() => { const k = 'vitrine_zap_local_state_v8'; const s = JSON.parse(localStorage.getItem(k)); const i0 = s.items[0];
       s.items = Array.from({ length: 200 }, (_, i) => ({ ...i0, id: 'big-' + i, name: i0.name + ' ' + (i + 1), price: 10 + i, category: (s.items[i % s.items.length] || i0).category }));
       localStorage.setItem(k, JSON.stringify(s)); })()`);
-    const big = await measure(`http://localhost:4173/?demo=0&p=${Date.now()}`, '200 itens');
+    const big = await measure(`${BASE}/?demo=0&p=${Date.now()}`, '200 itens');
     await ev(`localStorage.clear()`);
     out[niche] = [normal, big];
   }

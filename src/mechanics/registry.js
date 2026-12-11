@@ -31,16 +31,16 @@
   };
 
   const MECHANIC_LABELS = {
-    'item-sheet-addons': 'Customização em Sheet (Adicionais)',
-    'free-shipping-progress': 'Barra de Frete Grátis Progressiva',
+    'item-sheet-addons': 'Adicionais no produto (ex.: bacon extra)',
+    'free-shipping-progress': 'Barra "falta pouco para o frete grátis"',
     'reorder-1-tap': 'Recompra em 1 Toque',
-    'pickup-window': 'Janela de Retirada / Entrega Agendada',
-    'deposit-pix': 'Sinal 50% no Pix (Switch Acessível)',
-    'autoship-reminder': 'Calculadora de Ração + Lembrete Recorrente',
-    'inspection-checklist': 'Inspeção Semáforo + Aprovação por Item OS',
-    'slot-picker': 'Reserva Expressa por Profissional & Horário',
-    'variant-picker': 'Grade Tamanho/Cor + Guia de Medidas',
-    'occasion-card-message': 'Filtro por Ocasião + Cartão Dedicatória',
+    'pickup-window': 'Retirada ou entrega com data marcada',
+    'deposit-pix': 'Sinal de 50% no Pix',
+    'autoship-reminder': 'Calculadora de ração e lembrete de recompra',
+    'inspection-checklist': 'Checklist da revisão e aprovação item a item',
+    'slot-picker': 'Agenda por profissional e horário',
+    'variant-picker': 'Tamanhos, cores e guia de medidas',
+    'occasion-card-message': 'Filtro por ocasião e cartão com dedicatória',
   };
 
   function getAllowedMechanicsForCategory(category) {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vitrine-zap-v19-23';
+const CACHE_NAME = 'vitrine-zap-v19-24';
 const ASSETS = [
   './',
   './index.html',

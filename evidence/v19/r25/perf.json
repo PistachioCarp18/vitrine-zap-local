@@ -1,0 +1,181 @@
+{
+ "lanchonete": [
+  {
+   "label": "normal",
+   "firstCardMs": 9009,
+   "lcpMs": 9276,
+   "clsLoad": 0,
+   "clsTotal": 0.001,
+   "shifts": [],
+   "domNodes": 611,
+   "cards": 5,
+   "kb": 454
+  },
+  {
+   "label": "200 itens",
+   "firstCardMs": 6200,
+   "lcpMs": 6460,
+   "clsLoad": 0,
+   "clsTotal": 0.001,
+   "shifts": [],
+   "domNodes": 5806,
+   "cards": 200,
+   "kb": 0
+  }
+ ],
+ "padaria": [
+  {
+   "label": "normal",
+   "firstCardMs": 3514,
+   "lcpMs": 3532,
+   "clsLoad": 0.065,
+   "clsTotal": 0.066,
+   "shifts": [
+    "0.049:container main-grid[299→290 h481→490]+pad-mode-switch[223→214 h52→52]+pad-oven-title[113→104 h50→50]+pad-oven-sub[166→156 h34→34]+pad-oven-eyebrow[79→85 h32→16] @3423",
+    "0.016:pad-lousa-row[442→418 h137→137]+pad-lousa-row[590→566 h114→114]+pad-lousa-row[713→690 h67→90]+pad-lousa-yield[383→359 h35→35]+pad-lousa-cta[341→329 h44→44] @3622"
+   ],
+   "domNodes": 560,
+   "cards": 4,
+   "kb": 0
+  },
+  {
+   "label": "200 itens",
+   "firstCardMs": 4085,
+   "lcpMs": 3976,
+   "clsLoad": 0.01,
+   "clsTotal": 0.011,
+   "shifts": [
+    "0.01:container main-grid[299→290 h481→490]+pad-mode-switch[223→214 h52→52]+pad-oven-title[113→104 h50→50]+pad-oven-sub[166→156 h34→34]+pad-oven-eyebrow[79→85 h32→16] @4221"
+   ],
+   "domNodes": 3892,
+   "cards": 200,
+   "kb": 0
+  }
+ ],
+ "petshop": [
+  {
+   "label": "normal",
+   "firstCardMs": 3024,
+   "lcpMs": 2940,
+   "clsLoad": 0.031,
+   "clsTotal": 0.032,
+   "shifts": [
+    "0.031:container main-grid[234→220 h546→560]+pet-porte-group[167→160 h44→44]+pet-club-toggle[167→160 h44→44]+pet-club-sub[0→764 h0→16]+#text[162→166 h32→32] @2853"
+   ],
+   "domNodes": 630,
+   "cards": 4,
+   "kb": 0
+  },
+  {
+   "label": "200 itens",
+   "firstCardMs": 3600,
+   "lcpMs": 3532,
+   "clsLoad": 0,
+   "clsTotal": 0.002,
+   "shifts": [],
+   "domNodes": 3962,
+   "cards": 200,
+   "kb": 0
+  }
+ ],
+ "oficina": [
+  {
+   "label": "normal",
+   "firstCardMs": 3069,
+   "lcpMs": 3248,
+   "clsLoad": 0,
+   "clsTotal": 0.001,
+   "shifts": [],
+   "domNodes": 570,
+   "cards": 4,
+   "kb": 0
+  },
+  {
+   "label": "200 itens",
+   "firstCardMs": 4053,
+   "lcpMs": 4008,
+   "clsLoad": 0,
+   "clsTotal": 0.001,
+   "shifts": [],
+   "domNodes": 4294,
+   "cards": 200,
+   "kb": 0
+  }
+ ],
+ "barbearia": [
+  {
+   "label": "normal",
+   "firstCardMs": 2670,
+   "lcpMs": 2568,
+   "clsLoad": 0.009,
+   "clsTotal": 0.046,
+   "shifts": [
+    "0.037:cart-aside[0→751 h0→29]+mobile-cart-total[735→735 h18→18] @6146"
+   ],
+   "domNodes": 548,
+   "cards": 4,
+   "kb": 0
+  },
+  {
+   "label": "200 itens",
+   "firstCardMs": 4087,
+   "lcpMs": 3968,
+   "clsLoad": 0,
+   "clsTotal": 0.037,
+   "shifts": [
+    "0.037:cart-aside[0→751 h0→29]+mobile-cart-total[735→735 h18→18] @11275"
+   ],
+   "domNodes": 3682,
+   "cards": 200,
+   "kb": 0
+  }
+ ],
+ "moda": [
+  {
+   "label": "normal",
+   "firstCardMs": 5625,
+   "lcpMs": 460,
+   "clsLoad": 0,
+   "clsTotal": 0.001,
+   "shifts": [],
+   "domNodes": 558,
+   "cards": 4,
+   "kb": 0
+  },
+  {
+   "label": "200 itens",
+   "firstCardMs": 4100,
+   "lcpMs": 644,
+   "clsLoad": 0,
+   "clsTotal": 0.001,
+   "shifts": [],
+   "domNodes": 4861,
+   "cards": 200,
+   "kb": 0
+  }
+ ],
+ "floricultura": [
+  {
+   "label": "normal",
+   "firstCardMs": 8366,
+   "lcpMs": 8148,
+   "clsLoad": 0,
+   "clsTotal": 0.001,
+   "shifts": [],
+   "domNodes": 593,
+   "cards": 4,
+   "kb": 0
+  },
+  {
+   "label": "200 itens",
+   "firstCardMs": 4949,
+   "lcpMs": 5152,
+   "clsLoad": 0,
+   "clsTotal": 0,
+   "shifts": [],
+   "domNodes": 5496,
+   "cards": 200,
+   "kb": 0
+  }
+ ]
+}
