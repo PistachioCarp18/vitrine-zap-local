@@ -1161,7 +1161,8 @@ export async function dayCardsCheck() {
   if (!snap) return 'não chamou a impressão';
   if (snap.cards !== 2) bad.push(`folha com ${snap.cards} cartões (esperado 2)`);
   if (snap.bold) bad.push('HTML da mensagem foi injetado');
-  if (!/Feliz <b>aniversário<\/b>, mãe!|Feliz &lt;b&gt;/.test(snap.text + snap.html)) bad.push('mensagem não apareceu como texto');
+  // o link de pedido já tira < > na borda (v17); aqui basta a mensagem aparecer como texto, sem tag.
+  if (!/Feliz .*aniversário.*mãe!/.test(snap.text)) bad.push('mensagem não apareceu como texto');
   if (/Presente Surpresa/.test(snap.text)) bad.push('marcador técnico de surpresa impresso');
   if (/Com carinho, Carla/.test(snap.text)) bad.push('surpresa revelou o remetente');
   if (!/Com carinho, Bruno/.test(snap.text)) bad.push('cartão normal sem assinatura');
