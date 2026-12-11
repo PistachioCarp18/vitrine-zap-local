@@ -147,17 +147,34 @@
     'deliveryMode', 'address', 'itemCount', 'total', 'scheduleDate', 'scheduleWindow', 'cakeMessage',
     'payDeposit50', 'petName', 'petSize', 'petRemindDays', 'vehicleModel', 'vehiclePlate', 'vehicleSymptom', 'notes', 'afterHours', 'opensAt'];
 
+  // v19 r13: o link "registrar na Gestão" precisa caber no limite que a Gestão aceita (decodeOrderImport).
+  // Encolhe em etapas — textos longos primeiro, depois itens — e guarda a contagem real em itemCount.
+  const ORDER_IMPORT_MAX = 3800;
   function encodeOrderImport(order) {
-    const compact = {};
-    ORDER_IMPORT_FIELDS.forEach(k => {
-      const v = order[k];
-      if (v !== undefined && v !== '' && v !== null && v !== false) compact[k] = typeof v === 'string' ? v.slice(0, 160) : v;
-    });
-    compact.items = (order.items || []).slice(0, 15).map(i => ({
-      id: i.id, name: String(i.name || '').slice(0, 80), qty: Number(i.qty || 1),
-      ...(i.variant ? { variant: String(i.variant).slice(0, 60) } : {}), price: Number(i.price || 0),
-    }));
-    return toBase64Url(JSON.stringify(compact));
+    const allItems = order.items || [];
+    const steps = [
+      { text: 160, name: 80, variant: 60, items: 15 },
+      { text: 80, name: 48, variant: 32, items: 15 },
+      { text: 48, name: 32, variant: 20, items: 12 },
+      { text: 32, name: 24, variant: 0, items: 8 },
+      { text: 24, name: 20, variant: 0, items: 4 },
+    ];
+    let token = '';
+    for (const st of steps) {
+      const compact = {};
+      ORDER_IMPORT_FIELDS.forEach(k => {
+        const v = order[k];
+        if (v !== undefined && v !== '' && v !== null && v !== false) compact[k] = typeof v === 'string' ? v.slice(0, k === 'id' ? 24 : st.text) : v;
+      });
+      compact.itemCount = Number(order.itemCount) || allItems.reduce((a, i) => a + Number(i.qty || 1), 0);
+      compact.items = allItems.slice(0, st.items).map(i => ({
+        id: String(i.id || '').slice(0, 40), name: String(i.name || '').slice(0, st.name), qty: Number(i.qty || 1),
+        ...(i.variant && st.variant ? { variant: String(i.variant).slice(0, st.variant) } : {}), price: Number(i.price || 0),
+      }));
+      token = toBase64Url(JSON.stringify(compact));
+      if (token.length <= ORDER_IMPORT_MAX) return token;
+    }
+    return token;
   }
 
   function decodeOrderImport(token) {

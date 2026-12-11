@@ -402,6 +402,7 @@ export function startRound(n, { personas = () => true, gateWidths = [320, 360, 3
       }
       for (const niche of ['lanchonete', 'padaria', 'petshop', 'oficina', 'barbearia', 'moda', 'floricultura']) {
         g[`janela:${niche}`] = await dialogCheck(niche);
+        g[`importar:${niche}`] = await importCheck(niche);
         const wc = (await worstCase(niche)).filter(f => f.sev !== 'P3');
         g[`extremos:${niche}`] = wc.length ? wc.map(f => `${f.screen}: ${f.detail}`).join(' | ') : 'ok';
         g[`gestão-modal:${niche}`] = await adminDialogCheck(niche);
@@ -822,4 +823,22 @@ export async function brandLinkCheck(niche = 'padaria') {
   if (!/wa\.me\/5515981112222\b/.test(url)) bad.push(`pedido do link foi para ${(url.match(/wa\.me\/(\d+)/) || [])[1]}`);
   if (pix && !pix.includes('dono@lojareal.com.br')) bad.push(`Pix do cliente sai com outra chave (${(pix.match(/0114([^]{0,40}?)5204/) || [])[1] || 'demo'})`);
   return bad.length ? bad.join('; ') : `ok (Pix ${pixVisible ? 'com a chave do lojista' : 'escondido: combinar no WhatsApp'})`;
+}
+
+// Link "registrar na Gestão" (#pedido=) de um pedido enorme: tem de entrar na Gestão, sem ser recusado.
+export async function importCheck(niche = 'padaria') {
+  const S = await import('/src/store.js?ic=' + Date.now()).catch(() => null);
+  const enc = (S && (S.encodeOrderImport || S.default?.encodeOrderImport)) || window.VitrineStore?.encodeOrderImport;
+  if (!enc) return 'encodeOrderImport indisponível no navegador';
+  const id = 'VZ-IMP-' + Date.now().toString(36).toUpperCase();
+  const items = Array.from({ length: 20 }, (_, i) => ({ id: 'it' + i, name: 'Bolo Brigadeiro Belga com Morangos Frescos e Ganache '.repeat(2) + i, qty: 2, variant: 'Recheio Duplo de Ninho com Nutella '.repeat(2), price: 129.9 }));
+  const token = enc({ id, createdAt: new Date().toISOString(), customerName: 'Cliente Teste', total: 5196, notes: 'Capricha no embrulho, é presente. '.repeat(6), items });
+  const { f, D } = await frame(`/?vertical=${niche}&demo=0&imp=1#pedido=${token}`, 390, 844);
+  await until(() => D.getElementById('business-admin') && !D.getElementById('business-admin').hidden, 4000);
+  const toast = [...D.querySelectorAll('.toast')].map(t => t.textContent).join(' | ');
+  const listed = (D.getElementById('business-admin')?.textContent || '').includes(id);
+  f.remove();
+  Object.keys(localStorage).filter(k => k.startsWith('vitrine_zap')).forEach(k => localStorage.removeItem(k));
+  if (/inválido/i.test(toast)) return `link de ${token.length} caracteres recusado`;
+  return listed || /registrado/i.test(toast) ? 'ok' : `pedido não apareceu na Gestão (${toast || 'sem aviso'})`;
 }
