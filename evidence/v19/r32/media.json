@@ -1,0 +1,37 @@
+{
+ "lanchonete": {
+  "motion": [],
+  "focusWithoutRing": [],
+  "stateByColorOnly": []
+ },
+ "padaria": {
+  "motion": [],
+  "focusWithoutRing": [],
+  "stateByColorOnly": []
+ },
+ "petshop": {
+  "motion": [],
+  "focusWithoutRing": [],
+  "stateByColorOnly": []
+ },
+ "oficina": {
+  "motion": [],
+  "focusWithoutRing": [],
+  "stateByColorOnly": []
+ },
+ "barbearia": {
+  "motion": [],
+  "focusWithoutRing": [],
+  "stateByColorOnly": []
+ },
+ "moda": {
+  "motion": [],
+  "focusWithoutRing": [],
+  "stateByColorOnly": []
+ },
+ "floricultura": {
+  "motion": [],
+  "focusWithoutRing": [],
+  "stateByColorOnly": []
+ }
+}

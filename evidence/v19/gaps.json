@@ -1,15 +1,75 @@
 {
-  "_doc": "Funcionalidades que a persona espera (docs/v19/personas.md) e o sistema ainda não tem. Entram como P3 em toda rodada até virarem feature (rodadas 26-30). Fechar = status 'closed' + teste que cobre a feature.",
-  "gaps": [
-    { "id": "G-BAR-LEMBRETE", "persona": "E-BAR", "status": "open", "need": "Lembrar o cliente do horário na véspera, em 1 toque pelo WhatsApp" },
-    { "id": "G-FLO-CARTOES", "persona": "E-FLO", "status": "open", "need": "Imprimir os cartões das entregas do dia" },
-    { "id": "G-LAN-MAISVENDIDOS", "persona": "E-LAN", "status": "open", "need": "Ver os itens mais vendidos da semana para planejar compras" },
-    { "id": "G-MOD-LINKPECA", "persona": "E-MOD", "status": "open", "need": "Mandar o link de uma peça específica no direct" },
-    { "id": "G-OFI-PLACA", "persona": "E-OFI", "status": "open", "need": "Ver o histórico de serviços pela placa do carro" },
-    { "id": "G-PAD-IMPRIMIR", "persona": "E-PAD", "status": "open", "need": "Imprimir a lista de produção do dia para a cozinha" },
-    { "id": "G-PET-BANHO", "persona": "E-PET", "status": "open", "need": "Lembrete de banho recorrente (a cada 15 ou 30 dias)" },
-    { "id": "G-BAR-REPETIR", "persona": "C-BAR-2", "status": "open", "need": "Remarcar com o mesmo barbeiro do último corte" },
-    { "id": "G-FLO-CARTAO", "persona": "C-FLO-1", "status": "open", "need": "Ver como fica o cartão antes de enviar" },
-    { "id": "G-LAN-ETA", "persona": "C-LAN-1", "status": "open", "need": "Saber o tempo estimado até o lanche chegar antes de pedir" }
-  ]
+ "_doc": "Funcionalidades que a persona espera (docs/v19/personas.md) e o sistema ainda não tem. Entram como P3 em toda rodada até virarem feature (rodadas 26-30). Fechar = status 'closed' + teste que cobre a feature.",
+ "gaps": [
+  {
+   "id": "G-BAR-LEMBRETE",
+   "persona": "E-BAR",
+   "status": "closed",
+   "need": "Lembrar o cliente do horário na véspera, em 1 toque pelo WhatsApp",
+   "closedBy": "r27 F1"
+  },
+  {
+   "id": "G-FLO-CARTOES",
+   "persona": "E-FLO",
+   "status": "closed",
+   "need": "Imprimir os cartões das entregas do dia",
+   "closedBy": "r29 F7 (+r31 por dia)"
+  },
+  {
+   "id": "G-LAN-MAISVENDIDOS",
+   "persona": "E-LAN",
+   "status": "closed",
+   "need": "Ver os itens mais vendidos da semana para planejar compras",
+   "closedBy": "já existia (Mais vendidos 7 dias) — r26"
+  },
+  {
+   "id": "G-MOD-LINKPECA",
+   "persona": "E-MOD",
+   "status": "closed",
+   "need": "Mandar o link de uma peça específica no direct",
+   "closedBy": "r28 F2"
+  },
+  {
+   "id": "G-OFI-PLACA",
+   "persona": "E-OFI",
+   "status": "closed",
+   "need": "Ver o histórico de serviços pela placa do carro",
+   "closedBy": "r30 F5"
+  },
+  {
+   "id": "G-PAD-IMPRIMIR",
+   "persona": "E-PAD",
+   "status": "closed",
+   "need": "Imprimir a lista de produção do dia para a cozinha",
+   "closedBy": "já existia (Imprimir lista) — r26"
+  },
+  {
+   "id": "G-PET-BANHO",
+   "persona": "E-PET",
+   "status": "open",
+   "need": "Lembrete de banho recorrente (a cada 15 ou 30 dias)",
+   "reason": "fora na r26: recorrência pede cadastro de pet"
+  },
+  {
+   "id": "G-BAR-REPETIR",
+   "persona": "C-BAR-2",
+   "status": "open",
+   "need": "Remarcar com o mesmo barbeiro do último corte",
+   "reason": "fora na r26: nota 6"
+  },
+  {
+   "id": "G-FLO-CARTAO",
+   "persona": "C-FLO-1",
+   "status": "closed",
+   "need": "Ver como fica o cartão antes de enviar",
+   "closedBy": "já existia (prévia) + escape r29"
+  },
+  {
+   "id": "G-LAN-ETA",
+   "persona": "C-LAN-1",
+   "status": "open",
+   "need": "Saber o tempo estimado até o lanche chegar antes de pedir",
+   "reason": "fora na r26: prazo errado vira reclamação"
+  }
+ ]
 }

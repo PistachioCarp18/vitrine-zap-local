@@ -37,3 +37,40 @@ Cada nicho aplica seu arquétipo completo (raios, bordas, fundos, fontes, sombra
 - Abas com `role="tab"` e navegação por setas/Home/End; Escape fecha e devolve o foco ao gatilho; re-render preserva o foco no controle seguinte.
 - Gráfico de 7 dias em barras CSS com alternativa textual (`sr-only`); dia sem venda não desenha barra.
 - Detalhes por nicho em `docs/v18/relatorio-v17-v18.md`.
+
+## 6. Marca-mãe VitrineZap (v19)
+- **Conceito aplicado:** B — **Moldura V**.
+  - É um monograma V dentro de uma moldura de vitrine, com uma prateleira âmbar no alto.
+  - Os conceitos A (Balcão) e C (Etiqueta) estão guardados em `docs/v19/logo/`, com benchmark e avaliação no `README.md`.
+- **Papel:** a marca-mãe fica **em segundo plano**. A loja é do lojista: a cor e o nome dele mandam na vitrine. A marca-mãe aparece em quatro lugares:
+  - favicon;
+  - ícones do app (192/512/maskable), em `manifest.webmanifest`;
+  - cabeçalho da Área do Negócio e splash do app instalado (`#101828`);
+  - rodapé discreto "feito com VitrineZap", em versão monocromática.
+- **Cores:**
+  - **Tinta `#101828`:** sobre branco dá 17,75:1.
+  - **Acento âmbar `#FFB020`:** só sobre a tinta (9,7:1). Nunca como texto nem sobre fundo claro (1,83:1).
+  - **Nenhuma cor de nicho.**
+- **Contraste sobre a cor do lojista:** a versão de fundo escuro (símbolo branco) passa AA nas 7 cores de nicho, de 4,83:1 a 14,63:1.
+- **Arquivos:**
+  - `assets/brand/vitrinezap-{symbol,symbol-dark,horizontal,mono,dark,maskable}.svg`;
+  - PNGs em `assets/icons/`, gerados conforme `docs/v19/logo/gerar-icones.md`.
+- **Regra:** a marca-mãe nunca substitui a logo do lojista em telas de cliente. O app instalado pelo cliente final mostra a marca da loja.
+
+## 7. Padrões de interface do ciclo v19 (32 rodadas)
+- **Sem jargão em telas de cliente ou lojista.**
+  - Exemplos: "Recursos da loja", "Ligado/Desligado", "link da loja", "Baixar planilha (Excel)".
+  - Uma busca automática por jargão roda no gate.
+- **Ação de 1 toque que abre o WhatsApp com a mensagem pronta,** sem envio automático (Zero-API).
+  - Exemplos: "Lembrar no WhatsApp" (véspera), "+ avisar" no status, "Enviar este produto".
+  - Depois do toque, o item muda de estado ("✓ Lembrado") e o **foco vai para o próximo controle**.
+- **Impressão por host dedicado no `body`** (`.print-receipt-host` + `body.printing-receipt`): comprovante (r18) e cartões dedicatória (r29/r31) imprimem só o próprio conteúdo, escapado. A tela volta ao normal em `afterprint`.
+- **Link da loja (`#brand=...&cat=...&item=`):**
+  - leva o catálogo do lojista (até 60 produtos, sem fotos) e nunca o contato de exemplo;
+  - na chegada, a entrada é não-confiável: lista branca de campos, texto sem markup, preços limitados.
+- **Estados acessíveis:**
+  - resultados de busca e filtros com `aria-live="polite"`;
+  - campos com `<label for>`;
+  - movimento reduzido (`prefers-reduced-motion`) e alto contraste (`forced-colors`): o selecionado ganha borda `Highlight`, não só cor;
+  - sem salto de layout no carregamento (`body.booting`, CLS ≤ 0,07).
+
