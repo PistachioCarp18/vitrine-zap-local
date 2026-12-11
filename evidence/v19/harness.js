@@ -405,6 +405,7 @@ export function startRound(n, { personas = () => true, gateWidths = [320, 360, 3
         g[`importar:${niche}`] = await importCheck(niche);
         if (niche === 'padaria' || niche === 'floricultura') g[`data-encomenda:${niche}`] = await schedDateCheck(niche);
         if (niche === 'lanchonete') g[`troco:${niche}`] = await changeCheck(niche);
+        g[`link-loja:${niche}`] = await brandLinkCheck(niche);
         const wc = (await worstCase(niche)).filter(f => f.sev !== 'P3');
         g[`extremos:${niche}`] = wc.length ? wc.map(f => `${f.screen}: ${f.detail}`).join(' | ') : 'ok';
         g[`gestão-modal:${niche}`] = await adminDialogCheck(niche);
@@ -824,7 +825,7 @@ export async function brandLinkCheck(niche = 'padaria') {
   const bad = [];
   if (!/wa\.me\/5515981112222\b/.test(url)) bad.push(`pedido do link foi para ${(url.match(/wa\.me\/(\d+)/) || [])[1]}`);
   if (pix && !pix.includes('dono@lojareal.com.br')) bad.push(`Pix do cliente sai com outra chave (${(pix.match(/0114([^]{0,40}?)5204/) || [])[1] || 'demo'})`);
-  return bad.length ? bad.join('; ') : `ok (Pix ${pixVisible ? 'com a chave do lojista' : 'escondido: combinar no WhatsApp'})`;
+  return bad.length ? bad.join('; ') : 'ok';
 }
 
 // Link "registrar na Gestão" (#pedido=) de um pedido enorme: tem de entrar na Gestão, sem ser recusado.

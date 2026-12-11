@@ -10,6 +10,7 @@
     calculateCartTotals,
     formatBrl,
     parseBrlInput,
+    applyLinkContactSafety,
     evaluateStoreOpenStatus,
     buildWhatsAppOrderUrl,
   } = window.VitrineIntegrations;
@@ -187,7 +188,7 @@
       const decodedHash = decodeMagicHash(window.location.hash);
       if (decodedHash) {
         const base = NICHE_PRESETS[decodedHash.vertical] || NICHE_PRESETS.lanchonete;
-        const merged = mergePresetWithBrand(base, decodedHash);
+        const merged = applyLinkContactSafety(mergePresetWithBrand(base, decodedHash), { whatsapp: decodedHash.whatsapp || decodedHash.contact?.whatsapp || '' });
         store.saveState(merged);
         return merged;
       }
@@ -208,8 +209,9 @@
       const merged = { ...JSON.parse(JSON.stringify(basePreset)), ...brandOverrides };
       if (brandOverrides.storeName && merged.identity) merged.identity.name = brandOverrides.storeName;
       if (brandOverrides.primaryColor && merged.color) merged.color.seed = brandOverrides.primaryColor;
-      store.saveState(merged);
-      return merged;
+      const safe = applyLinkContactSafety(merged, { whatsapp: brandOverrides.whatsapp || '', pixKey: brandOverrides.pixKey || '' });
+      store.saveState(safe);
+      return safe;
     }
 
     const shared = params.get('loja');
@@ -2823,7 +2825,7 @@
         contact: { whatsapp: state.whatsapp },
       });
       if (navigator.clipboard) await navigator.clipboard.writeText(url);
-      showToast('Magic Link seguro (#brand=...) copiado!');
+      showToast('Link da loja copiado! Mande para seus clientes pelo WhatsApp ou Instagram.');
     });
 
     document.getElementById('print-table-tent-btn').addEventListener('click', () => {

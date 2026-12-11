@@ -159,6 +159,14 @@
     return { deposit, balance: Number((t - deposit).toFixed(2)) };
   }
 
+  // v19 r16: loja aberta por link (#brand= ou ?name=&phone=) parte do preset do nicho, que traz WhatsApp e Pix
+  // da demonstração. Só vale o contato que o link trouxe; o resto fica vazio (Pix escondido, "combinar no WhatsApp").
+  function applyLinkContactSafety(state, provided = {}) {
+    const whatsapp = String(provided.whatsapp || '');
+    const pixKey = String(provided.pixKey || '');
+    return { ...state, whatsapp, pixKey, contact: { ...(state.contact || {}), whatsapp, pixKey } };
+  }
+
   // v19 r15: lê valor digitado pelo cliente ("R$ 1.000,50", "50", "12.5"); NaN se não for número.
   function parseBrlInput(text) {
     let s = String(text || '').replace(/[R$\s]/g, '');
@@ -413,6 +421,7 @@
     calculateSplitBill,
     calculateCartTotals,
     formatBrl,
+    applyLinkContactSafety,
     parseBrlInput,
     formatBrDate,
     normalizeBrPhone,
