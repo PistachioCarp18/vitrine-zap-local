@@ -10,6 +10,7 @@
     calculateCartTotals,
     formatBrl,
     parseBrlInput,
+    formatBrDate,
     applyLinkContactSafety,
     evaluateStoreOpenStatus,
     buildWhatsAppOrderUrl,
@@ -2304,33 +2305,56 @@
     document.getElementById('pix-box').classList.remove('hidden');
   }
 
+  // v19 r18: comprovante limpo (só ele vai para o papel/PDF), com itens, data e contato; não grava pedido no caixa.
   function handlePrintPdf() {
     if (!validateOrder()) return;
     const payload = getCheckoutPayload();
-    const { totals, payDeposit50, depositInfo } = getTotalsWithPromos();
+    const { totals, payDeposit50, depositInfo, activeItems } = getTotalsWithPromos();
     store.saveLastCart(cart, currentStoreId());
-    store.recordOrder({ customerName: payload.customerName, channel: 'PDF', paymentMethod: payload.paymentMethod, itemCount: totals.itemCount, total: totals.total });
-    renderStudioPanel();
 
+    const esc = escapeHtml;
     const pixKey = storePixKey();
-    const merchantName = state.identity?.name || state.storeName;
+    const merchantName = state.identity?.name || state.storeName || '';
     const merchantCity = state.geo?.city || 'Sorocaba';
     let pixQrHtml = '';
     if (pixKey) {
       const amt = payDeposit50 ? depositInfo.deposit : totals.total;
       pixQrHtml = `<div class="print-pix-qr"><p><strong>Pix (${formatBrl(amt)}):</strong></p>${renderQrSvg(generatePixBrCode({ pixKey, merchantName, merchantCity, amount: amt }), 140)}</div>`;
     }
-    const docTitle = payload.domainMode === 'service-quote' ? 'ORÇAMENTO PRELIMINAR OS (VÁLIDO 7 DIAS)' : 'COMPROVANTE DE PEDIDO';
-    document.getElementById('print-summary').innerHTML = `
-      <hr />
-      <h3>${merchantName} — ${docTitle}</h3>
-      <p><strong>Cliente:</strong> ${payload.customerName} ${payload.customerPhone ? `(${payload.customerPhone})` : ''}</p>
-      ${payload.vehicleModel ? `<p><strong>Veículo:</strong> ${payload.vehicleModel} | ${payload.vehiclePlate}</p>` : ''}
-      <p><strong>Pagamento:</strong> ${payload.paymentMethod}</p>
-      <p><strong>Total:</strong> ${formatBrl(totals.total)}</p>
+    const docTitle = payload.domainMode === 'service-quote' ? 'Orçamento preliminar (válido 7 dias)' : 'Comprovante de pedido';
+    const when = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    const wa = storeWhatsapp();
+    const rows = activeItems.map(item => {
+      const unit = getItemUnitPrice(item);
+      const opt = [item.selectedVariant, ...(item.selectedExtras || []).map(e => `+ ${e.name}`)].filter(Boolean).join(' • ');
+      return `<tr><td>${Number(item.qty || 1)}×</td><td>${esc(item.name)}${opt ? `<br><small>${esc(opt)}</small>` : ''}</td><td class="num">${formatBrl(unit * Number(item.qty || 1))}</td></tr>`;
+    }).join('');
+    let host = document.getElementById('print-receipt');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'print-receipt';
+      host.className = 'print-receipt-host';
+      document.body.appendChild(host);
+    }
+    host.innerHTML = `
+      <h2>${esc(merchantName)}</h2>
+      <p class="receipt-meta">${esc(docTitle)} • ${esc(when)}${wa ? ` • WhatsApp ${esc(wa)}` : ''}</p>
+      <p><strong>Cliente:</strong> ${esc(payload.customerName)}${payload.customerPhone ? ` (${esc(payload.customerPhone)})` : ''}</p>
+      ${payload.vehicleModel ? `<p><strong>Veículo:</strong> ${esc(payload.vehicleModel)}${payload.vehiclePlate ? ` | ${esc(payload.vehiclePlate)}` : ''}</p>` : ''}
+      ${payload.scheduleDate ? `<p><strong>Data:</strong> ${esc(formatBrDate(payload.scheduleDate))}${payload.scheduleWindow ? `, ${esc(payload.scheduleWindow)}` : ''}</p>` : ''}
+      <table class="receipt-items"><tbody>${rows}</tbody></table>
+      ${totals.deliveryFee > 0 ? `<p>Entrega: ${formatBrl(totals.deliveryFee)}</p>` : ''}
+      ${totals.discount > 0 ? `<p>Desconto: -${formatBrl(totals.discount)}</p>` : ''}
+      <p class="receipt-total"><strong>Total: ${formatBrl(totals.total)}</strong></p>
+      ${payDeposit50 ? `<p>Sinal (50%): ${formatBrl(depositInfo.deposit)} • Saldo na retirada: ${formatBrl(depositInfo.balance)}</p>` : ''}
+      <p><strong>Pagamento:</strong> ${esc(payload.paymentMethod)}</p>
       ${pixQrHtml}`;
     document.body.classList.remove('printing-tent');
+    document.body.classList.add('printing-receipt');
+    const done = () => { document.body.classList.remove('printing-receipt'); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
     window.print();
+    setTimeout(done, 1000);
   }
 
   function renderStudioMechanicsComposer() {

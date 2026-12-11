@@ -1001,3 +1001,17 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 
 /* v19 r11: nome sem espaço (ex.: código ou palavra colada) quebra em vez de vazar da tela */
 h1, h2, h3, h4, p, li, td, strong, .card-open-btn, .cart-row-name { overflow-wrap: anywhere; }
+
+/* v19 r18: comprovante do cliente — só ele vai para o papel/PDF */
+.print-receipt-host { display: none; }
+@media print {
+  body.printing-receipt > *:not(.print-receipt-host) { display: none !important; }
+  body.printing-receipt .print-receipt-host { display: block !important; color: #0F172A; font-size: 11pt; padding: 8mm; }
+  .print-receipt-host h2 { margin: 0 0 4px; font-size: 16pt; }
+  .print-receipt-host .receipt-meta { margin: 0 0 12px; color: #334155; }
+  .print-receipt-host .receipt-items { width: 100%; border-collapse: collapse; margin: 8px 0; }
+  .print-receipt-host .receipt-items td { padding: 4px 6px 4px 0; border-bottom: 1px solid #CBD5E1; vertical-align: top; }
+  .print-receipt-host .receipt-items .num { text-align: right; white-space: nowrap; }
+  .print-receipt-host .receipt-total { font-size: 13pt; }
+  .print-receipt-host .print-pix-qr svg { width: 140px; height: 140px; }
+}
