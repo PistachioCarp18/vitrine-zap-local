@@ -12,7 +12,9 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body data-layout="food-list">
+<body data-layout="food-list" class="booting">
+  <!-- v19 r20: a área da loja aparece só após o 1º render (sem pulo na carga); trava de 6 s se o JS falhar -->
+  <script>setTimeout(function () { document.body.classList.remove('booting'); }, 6000);</script>
   <a href="#catalog-section" class="skip-link no-print">Pular para o catálogo</a>
   <!-- 1. Topbar Nativa Ultra-Compacta (52px — Zero Botões Admin/Demo Vazados) -->
   <header class="topbar no-print">

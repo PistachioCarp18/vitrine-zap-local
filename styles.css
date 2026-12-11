@@ -1033,3 +1033,6 @@ h1, h2, h3, h4, p, li, td, strong, .card-open-btn, .cart-row-name { overflow-wra
     font-weight: 700;
   }
 }
+
+/* v19 r20: sem pulo na carga — a área da loja só é pintada depois do 1º render (o JS monta catálogo e faixa do nicho) */
+body.booting :is(#vertical-context-slot, #reorder-banner, .main-grid, .buyer-footer, .mobile-cart-bar) { visibility: hidden; }

@@ -3021,6 +3021,7 @@
     initSwitcher();
     bindEvents();
     renderAll();
+    document.body.classList.remove('booting');
     document.getElementById('open-admin-btn').addEventListener('click', () => openBusinessAdmin());
     document.getElementById('studio-open-admin-btn').addEventListener('click', () => openBusinessAdmin());
     // v18: lojista tocou em "registrar na Gestao" no WhatsApp -> importa o pedido neste aparelho.
