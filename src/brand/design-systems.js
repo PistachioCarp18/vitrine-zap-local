@@ -246,7 +246,19 @@
     };
   }
 
+  // v20: raio de CAIXA (linhas, cards, carrinho). Nos nichos com botão em pílula, usar o raio de botão
+  // em caixas as transformava em ovais; usa o raio do card limitado a 14px. Nos demais, segue o controle.
+  function boxRadiusFor(ds) {
+    if (!ds) return '8px';
+    const control = String(ds.controlRadius || '8px');
+    if (!/^\d+(\.\d+)?px$/.test(control) || parseFloat(control) < 999) return control;
+    const card = String(ds.cardRadius || '12px');
+    const px = /^\d+(\.\d+)?px$/.test(card) ? parseFloat(card) : 12;
+    return `${Math.min(px, 14)}px`;
+  }
+
   return {
+    boxRadiusFor,
     CATEGORY_DESIGN_SYSTEMS,
     getDesignSystemForCategory,
     resolveBrandColors,

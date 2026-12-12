@@ -34,7 +34,7 @@
     fetchDogBreedsCatalog,
     fetchUpcomingHolidaysBR,
   } = window.VitrineCategoryApis;
-  const { getDesignSystemForCategory, resolveBrandColors } = window.VitrineDesignSystems;
+  const { getDesignSystemForCategory, resolveBrandColors, boxRadiusFor } = window.VitrineDesignSystems;
   const { getItemSwatches, renderRichItemArt } = window.VitrineIllustrations || {
     getItemSwatches: () => [],
     renderRichItemArt: () => '',
@@ -1502,6 +1502,7 @@
     root.style.setProperty('--ds-heading-tracking', ds.letterSpacingHeading || '-0.02em');
     root.style.setProperty('--radius-sm', ds.controlRadius || tokens.vertical.radii.sm || '8px');
     root.style.setProperty('--radius-md', ds.cardRadius || tokens.vertical.radii.md || '12px');
+    root.style.setProperty('--radius-box', boxRadiusFor(ds));
     root.style.setProperty('--radius-lg', tokens.vertical.radii.lg || '18px');
 
     const themeMeta = document.querySelector('meta[name="theme-color"]');
