@@ -44,7 +44,7 @@ body.admin-lock { overflow: hidden; }
   display: flex; flex-direction: column; gap: 14px;
 }
 .biz-admin-body:focus { outline: none; }
-.biz-admin-body > * { margin: 0; }
+.biz-admin-body > * { margin: 0; flex-shrink: 0; } /* hotfix: sem isso a fila de filtros (overflow auto) encolhia para 2px */
 
 .biz-demo-banner {
   padding: 8px 12px; border-radius: var(--radius-sm);
@@ -102,7 +102,7 @@ body.admin-lock { overflow: hidden; }
 .biz-rank li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--hairline); font-size: 0.88rem; }
 .biz-rank li:last-child { border-bottom: 0; }
 
-.biz-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.biz-chips { display: flex; flex-shrink: 0; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .biz-chips::-webkit-scrollbar { display: none; }
 .biz-chip {
   flex: 0 0 auto; min-height: 44px; padding: 0 12px; border-radius: var(--radius-pill);

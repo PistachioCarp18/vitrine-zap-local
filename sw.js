@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vitrine-zap-v19-29';
+const CACHE_NAME = 'vitrine-zap-v19-30';
 const ASSETS = [
   './',
   './index.html',
@@ -74,10 +74,13 @@ const LAZY_OFFLINE_ASSETS = [
   './assets/icons/icon-512.png',
 ];
 
+const fresh = (list) => [...new Set(list)].map((u) => new Request(u, { cache: 'reload' }));
+
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   // Set: um item repetido faz o addAll rejeitar e o SW nunca instala (offline quebrado desde a v17).
-  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll([...new Set(ASSETS)])));
+  // cache: 'reload' — sem isso o pré-cache copia a versão velha do cache HTTP e a atualização não chega.
+  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(fresh(ASSETS))));
 });
 
 self.addEventListener('activate', (e) => {
@@ -90,14 +93,16 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('message', (e) => {
   if (e.data === 'WARM_OFFLINE') {
-    caches.open(CACHE_NAME).then((c) => c.addAll([...new Set(LAZY_OFFLINE_ASSETS)]).catch(() => {}));
+    caches.open(CACHE_NAME).then((c) => c.addAll(fresh(LAZY_OFFLINE_ASSETS)).catch(() => {}));
   }
 });
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // Mesma origem: revalida com o servidor (304 barato) para não servir arquivo velho do cache HTTP.
+  const sameOrigin = new URL(e.request.url).origin === self.location.origin;
   e.respondWith(
-    fetch(e.request)
+    (sameOrigin ? fetch(e.request, { cache: 'no-cache' }) : fetch(e.request))
       .then((res) => {
         if (res && res.status === 200 && res.type === 'basic') {
           const clone = res.clone();

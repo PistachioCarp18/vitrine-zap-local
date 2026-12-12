@@ -162,3 +162,10 @@ O detalhe por rodada está em `docs/v19/rodadas/rN.md`; as evidências e PDFs, e
 Prévia local: **http://localhost:4173**. Exemplos:
 - Gestão da floricultura: `?vertical=floricultura&admin=1&aba=deliveries`
 - Oficina: `?vertical=oficina&admin=1&aba=os`
+
+## Hotfix pós-entrega (2026-12-11) — bug achado pelo usuário
+
+- **P1 — filtros da aba Pedidos invisíveis** (todos os nichos com lista longa): `.biz-chips` tem `overflow-x:auto` dentro de `.biz-admin-body` (coluna flex com rolagem), então o navegador a encolhia para 2px. Correção: `flex-shrink: 0` em `.biz-admin-body > *` e em `.biz-chips`.
+- **P1 — atualização não chegava ao usuário**: o service worker pré-cacheava e servia a cópia velha do cache HTTP (servidor sem `Cache-Control`), então trocar `CACHE_NAME` não bastava. Correção: pré-cache com `cache: 'reload'` e rede-primeiro com `cache: 'no-cache'` na mesma origem.
+- **Por que o gate não pegou**: media só vazamento lateral e tamanho do próprio botão (44px), não a parte visível dele. Nova checagem `clipped` no harness (P1): 0 com a correção, 7 com o bug reintroduzido.
+- Testes: `tests/v19-hotfix-chips.test.js` (4, falharam antes da correção). Suíte 217/217. Conferido nos 7 nichos em 320 e 1032px.

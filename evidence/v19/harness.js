@@ -75,6 +75,17 @@ export function inspect(ctx, root, screen, w) {
   const small = all.filter(e => e.matches('button, a[href], input:not([type=hidden]), select, [role=button], [role=tab], [role=radio]'))
     .filter(e => { const r = e.getBoundingClientRect(); return (r.height < 43 || r.width < 43) && !e.matches('input[type=checkbox], input[type=radio]') && !e.closest('.made-with') && !e.matches('.card-open-btn'); });
   if (small.length) out.push({ sev: w < 768 ? 'P2' : 'P3', type: 'small-target', screen, w, detail: `${small.length} alvo(s) < 44px: ${[...new Set(small.slice(0, 4).map(label))].join(', ')}` });
+  // Hotfix 2026-12-11 (bug achado pelo usuário): um botão pode medir 44px e ainda assim estar escondido
+  // por um ancestral com overflow que foi esmagado (flex-shrink). Mede a parte realmente visível.
+  const clipped = all.filter(e => e.matches('button, a[href], [role=tab], [role=button]')).filter(e => {
+    const r = e.getBoundingClientRect(); if (r.height < 20) return false;
+    for (let p = e.parentElement; p && p !== root.parentElement; p = p.parentElement) {
+      const cs = W.getComputedStyle(p); if (cs.overflowY === 'visible' && cs.overflowX === 'visible') continue;
+      const pr = p.getBoundingClientRect(); if (pr.height < 20 && pr.height < r.height / 2) return true;
+    }
+    return false;
+  });
+  if (clipped.length) out.push({ sev: 'P1', type: 'clipped', screen, w, detail: `${clipped.length} controle(s) escondido(s) por bloco esmagado: ${[...new Set(clipped.slice(0, 4).map(e => label(e.parentElement)))].join(', ')}` });
   if (w < 768) {
     const zoom = all.filter(e => e.matches('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea') && parseFloat(W.getComputedStyle(e).fontSize) < 16);
     if (zoom.length) out.push({ sev: 'P1', type: 'ios-zoom', screen, w, detail: `${zoom.length} campo(s) com fonte < 16px dão zoom no iPhone: ${[...new Set(zoom.slice(0, 4).map(label))].join(', ')}` });
