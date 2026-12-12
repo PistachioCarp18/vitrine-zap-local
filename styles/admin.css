@@ -200,3 +200,23 @@ body.admin-lock { overflow: hidden; }
 
 /* v19 r17: ações do cliente (Reativar / Apagar dados) */
 .biz-row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* v20: pacotes e fidelidade */
+.biz-order-pills { display: inline-flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; align-items: center; }
+.biz-pill-club { background: var(--brand-surface-tint); border: 1px solid var(--brand-border-tint); color: var(--brand-ink-accent); }
+.biz-club-offer { margin: 0 0 10px; }
+.biz-club-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; font-size: 0.84rem; }
+.biz-dots { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.biz-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--brand-primary); background: transparent; }
+.biz-dot.is-on { background: var(--brand-primary); }
+.biz-dots-num { font-weight: 700; color: var(--brand-ink-accent); }
+.biz-form-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.biz-field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 200px; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); min-width: 0; }
+.biz-field-sm { flex: 0 1 140px; }
+.biz-field .text-input { min-height: 44px; width: 100%; }
+.biz-club-done, .biz-club-paper { margin-top: 10px; }
+.biz-club-done summary, .biz-club-paper summary, .biz-club-rules summary {
+  cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--brand-ink-accent);
+}
+.biz-club-rules[open] summary { margin-bottom: 8px; }
+@media (forced-colors: active) { .biz-dot.is-on { background: CanvasText; } .biz-dot { border-color: CanvasText; } }

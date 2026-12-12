@@ -48,7 +48,7 @@
         { id: 'saiu', label: 'Saiu / Pronto' },
         { id: 'entregue', label: 'Entregue' },
       ],
-      modules: [{ id: 'queue', label: 'Fila da Cozinha' }, { id: 'menu', label: 'Cardápio Rápido' }],
+      modules: [{ id: 'queue', label: 'Fila da Cozinha' }, { id: 'menu', label: 'Cardápio Rápido' }, { id: 'club', label: 'Fidelidade' }],
       lateAfterMinutes: 40,
       ownerPain: 'Pedido atrasado vira avaliação ruim: a fila mostra quem está esperando há mais tempo.',
     },
@@ -73,7 +73,7 @@
         { id: 'pronto', label: 'Pronto p/ buscar' },
         { id: 'entregue', label: 'Entregue' },
       ],
-      modules: [{ id: 'agenda', label: 'Agenda Banho & Tosa' }, { id: 'reorder', label: 'Recompra' }],
+      modules: [{ id: 'agenda', label: 'Agenda Banho & Tosa' }, { id: 'club', label: 'Pacotes' }, { id: 'reorder', label: 'Recompra' }],
       ownerPain: 'Cliente que esquece de recomprar ração compra no concorrente: a recompra avisa antes de acabar.',
     },
     oficina: {
@@ -98,7 +98,7 @@
         { id: 'atendido', label: 'Atendido' },
         { id: 'faltou', label: 'Faltou' },
       ],
-      modules: [{ id: 'agenda', label: 'Agenda do Dia' }, { id: 'commission', label: 'Comissões' }],
+      modules: [{ id: 'agenda', label: 'Agenda do Dia' }, { id: 'club', label: 'Pacotes & Fidelidade' }, { id: 'commission', label: 'Comissões' }],
       defaultCommissionPct: 40,
       ownerPain: 'Cadeira vazia por falta não volta: a agenda mostra buracos e a taxa de faltas.',
     },
@@ -167,6 +167,7 @@
   // Painel comum
   // ---------------------------------------------------------------------------
   function isActive(o) { return o && o.status !== 'cancelado'; }
+  const isPackageSale = (o) => Boolean(o && o.kind === 'package');
 
   function summarizeOrders(orders, todayIso, opts = {}) {
     const list = (orders || []).filter(Boolean);
@@ -357,7 +358,7 @@
   // conflict=true quando dois atendimentos ativos caem no mesmo horario (overbooking via WhatsApp).
   function dayAgenda(orders, dayIso) {
     const rows = (orders || [])
-      .filter(o => o.status !== 'cancelado' && (o.scheduleDate || localIsoDate(o.createdAt)) === dayIso)
+      .filter(o => o.status !== 'cancelado' && !isPackageSale(o) && (o.scheduleDate || localIsoDate(o.createdAt)) === dayIso)
       .map(o => ({ ...o, slot: slotOf(o) }))
       .sort((a, b) => (a.slot || '99:99').localeCompare(b.slot || '99:99'));
     const bySlot = {};
@@ -457,6 +458,7 @@
     let noShows = 0;
     let total = 0;
     (orders || []).forEach(o => {
+      if (isPackageSale(o)) return; // a comissão sai em cada corte atendido, não na venda do pacote
       const d = o.scheduleDate || localIsoDate(o.createdAt);
       if (d < fromIso || d > toIso) return;
       if (o.status === 'faltou') { noShows += 1; return; }
@@ -574,6 +576,183 @@
     { name: 'Elisa Prado', phone: '15995678901' },
   ];
 
+
+  // ---------------------------------------------------------------------------
+  // v20 — Pacotes e fidelidade (estudo de mercado: SimplesVet, AppBarber, Trinks, Anota AI, Goomer).
+  // Zero-API: tudo deriva do histórico local + adminData.club { cfg, packages, redemptions, adjust }.
+  // ---------------------------------------------------------------------------
+  const CLUB_SPECS = {
+    lanchonete: { doneStatus: 'entregue', loyalty: { goal: 10, reward: '1 lanche grátis' }, packages: null },
+    petshop: { doneStatus: 'entregue', loyalty: null, packages: { qty: 4, noun: ['banho', 'banhos'], match: /banho/i, discountPct: 10, label: (q) => `Pacote ${q} banhos` } },
+    barbearia: { doneStatus: 'atendido', loyalty: { goal: 10, reward: '1 corte grátis' }, packages: { qty: 5, noun: ['corte', 'cortes'], match: /corte/i, payFor: 4, label: (q) => `Pacote ${q} cortes` } },
+  };
+  function clubSpec(vertical) { return CLUB_SPECS[vertical] || null; }
+
+  const clampInt = (v, min, max, fallback) => {
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) && n >= min ? Math.min(n, max) : fallback;
+  };
+
+  function basePrice(items, match) {
+    const priced = (items || []).filter(i => Number(i.price) > 0);
+    const hit = priced.filter(i => match.test(i.name || '')).sort((a, b) => a.price - b.price)[0];
+    const fallback = priced.sort((a, b) => a.price - b.price)[0];
+    return Number((hit || fallback || { price: 0 }).price);
+  }
+
+  function clubConfig(vertical, saved, items) {
+    const spec = clubSpec(vertical);
+    if (!spec) return null;
+    const cfg = saved || {};
+    const out = {};
+    if (spec.loyalty) {
+      out.loyaltyGoal = clampInt(cfg.loyaltyGoal, 2, 50, spec.loyalty.goal);
+      out.loyaltyReward = String(cfg.loyaltyReward || spec.loyalty.reward).slice(0, 60);
+    }
+    if (spec.packages) {
+      const pk = spec.packages;
+      out.pkgQty = clampInt(cfg.pkgQty, 2, 50, pk.qty);
+      const base = basePrice(items, pk.match);
+      const suggested = pk.payFor ? base * (out.pkgQty - (pk.qty - pk.payFor)) : base * out.pkgQty * (1 - pk.discountPct / 100);
+      out.pkgPrice = Number(cfg.pkgPrice) > 0 ? round2(Math.min(Number(cfg.pkgPrice), 100000)) : Math.round(suggested);
+      out.pkgLabel = String(cfg.pkgLabel || pk.label(out.pkgQty)).slice(0, 60);
+      out.noun = pk.noun;
+    }
+    return out;
+  }
+
+  const plural = (n, noun) => `${n} ${n === 1 ? noun[0] : noun[1]}`;
+
+  function packageBalance(pkg) {
+    const total = Number(pkg && pkg.qty) || 0;
+    const used = Math.min(total, ((pkg && pkg.uses) || []).length);
+    return { used, remaining: total - used, total };
+  }
+
+  function sellPackage(packages, p) {
+    const pkg = {
+      id: p.id || `PK-${Date.now().toString(36).toUpperCase()}`,
+      key: p.key, name: p.name || '', phone: normalizePhone(p.phone), petName: p.petName || '',
+      label: p.label, qty: clampInt(p.qty, 1, 50, 1), price: round2(p.price), soldAt: p.atIso, orderId: p.orderId || '', uses: [],
+    };
+    return { packages: [...(packages || []), pkg], pkg };
+  }
+
+  function consumePackage(packages, pkgId, orderId, atIso) {
+    let pkg = null;
+    let consumed = false;
+    const list = (packages || []).map(p => {
+      if (p.id !== pkgId) return p;
+      const already = (p.uses || []).some(u => u.orderId === orderId);
+      if (already || packageBalance(p).remaining <= 0) { pkg = p; return p; }
+      consumed = true;
+      pkg = { ...p, uses: [...(p.uses || []), { orderId, at: atIso }] };
+      return pkg;
+    });
+    return { packages: list, pkg, consumed };
+  }
+
+  function undoPackageUse(packages, pkgId) {
+    return (packages || []).map(p => (p.id === pkgId ? { ...p, uses: (p.uses || []).slice(0, -1) } : p));
+  }
+
+  function activePackageFor(packages, o) {
+    if (!o || isPackageSale(o)) return null;
+    const key = customerKeyOf(o);
+    if (!key) return null;
+    const pet = String(o.petName || '').trim().toLowerCase();
+    return (packages || []).find(p => p.key === key && packageBalance(p).remaining > 0
+      && (!p.petName || !pet || p.petName.trim().toLowerCase() === pet)) || null;
+  }
+
+  function loyaltyCard(orders, key, club, goal, vertical) {
+    const spec = clubSpec(vertical);
+    const done = spec ? spec.doneStatus : 'entregue';
+    const c = club || {};
+    const earned = (orders || []).filter(o => customerKeyOf(o) === key && o.status === done && !isPackageSale(o) && !o.pkgId).length
+      + Math.max(0, Number((c.adjust || {})[key]) || 0);
+    const redeemed = ((c.redemptions || {})[key] || []).length;
+    const current = Math.max(0, earned - redeemed * goal);
+    return { key, earned, redeemed, stamps: Math.min(current, goal), goal, ready: current >= goal, toNext: Math.max(0, goal - current) };
+  }
+
+  function loyaltyBoard(orders, club, goal, vertical) {
+    const people = new Map();
+    (orders || []).filter(isActive).forEach(o => {
+      const key = customerKeyOf(o);
+      if (key && !people.has(key)) people.set(key, { name: o.customerName || 'Cliente', phone: normalizePhone(o.customerPhone) });
+    });
+    Object.keys((club && club.adjust) || {}).forEach(k => { if (!people.has(k)) people.set(k, { name: 'Cliente', phone: k }); });
+    return Array.from(people.entries())
+      .map(([key, p]) => ({ ...p, ...loyaltyCard(orders, key, club, goal, vertical) }))
+      .filter(c => c.earned > 0)
+      .sort((a, b) => (b.ready - a.ready) || (b.stamps - a.stamps) || a.name.localeCompare(b.name));
+  }
+
+  function redeemLoyalty(club, key, atIso) {
+    const c = club || {};
+    const redemptions = { ...(c.redemptions || {}) };
+    redemptions[key] = [...(redemptions[key] || []), { at: atIso }];
+    return { ...c, redemptions };
+  }
+
+  const firstName = (n) => String(n || '').trim().split(/\s+/)[0] || '';
+
+  function packageSoldMessage(pkg, customerName, storeName, vertical) {
+    const spec = clubSpec(vertical);
+    const noun = spec && spec.packages ? spec.packages.noun : ['uso', 'usos'];
+    const who = firstName(customerName);
+    return `Oi${who ? ', ' + who : ''}! Seu ${pkg.label}${pkg.petName ? ' do ' + pkg.petName : ''} está ativo aqui na ${storeName || 'loja'}: ${plural(pkg.qty, noun)} para usar. A cada visita eu te aviso quantos faltam. 😉`;
+  }
+
+  function packageUseNote(remainingAfter, vertical) {
+    const spec = clubSpec(vertical);
+    const noun = spec && spec.packages ? spec.packages.noun : ['uso', 'usos'];
+    if (remainingAfter <= 0) return `Esse foi o último ${noun[0]} do seu pacote. Quer renovar?`;
+    return `${remainingAfter === 1 ? 'Resta' : 'Restam'} ${plural(remainingAfter, noun)} no seu pacote.`;
+  }
+
+  function loyaltyNote(card) {
+    if (card.stamps >= card.goal) return `Você completou o cartão fidelidade e ganhou ${card.reward}! 🎁 É só pedir na próxima.`;
+    return `Cartão fidelidade: ${card.stamps} de ${card.goal}. No ${card.goal}º você ganha ${card.reward}.`;
+  }
+
+  function anonymizeClub(club, key) {
+    const c = club || {};
+    const adjust = { ...(c.adjust || {}) };
+    const redemptions = { ...(c.redemptions || {}) };
+    delete adjust[key];
+    delete redemptions[key];
+    const packages = (c.packages || []).map(p => (p.key === key ? { ...p, key: '', name: '', phone: '', petName: '' } : p));
+    return { ...c, packages, adjust, redemptions };
+  }
+
+  // Demo: mostra o recurso funcionando (um pacote quase no fim, um cliente com prêmio pronto).
+  function buildDemoClub(vertical, demoOrders, items, nowIso) {
+    const spec = clubSpec(vertical);
+    const club = { cfg: {}, packages: [], redemptions: {}, adjust: {} };
+    if (!spec) return club;
+    const cfg = clubConfig(vertical, {}, items);
+    const people = [];
+    (demoOrders || []).forEach(o => { if (!people.some(p => p.key === customerKeyOf(o))) people.push({ key: customerKeyOf(o), name: o.customerName, phone: o.customerPhone, petName: o.petName || '' }); });
+    if (spec.packages && people.length) {
+      const mk = (p, used, id) => {
+        let { packages } = sellPackage(club.packages, { id, key: p.key, name: p.name, phone: p.phone, petName: p.petName, label: cfg.pkgLabel, qty: cfg.pkgQty, price: cfg.pkgPrice, atIso: nowIso });
+        for (let i = 0; i < used; i += 1) packages = consumePackage(packages, id, `DEMO-USO-${id}-${i}`, nowIso).packages;
+        club.packages = packages;
+      };
+      mk(people[0], 1, 'PK-DEMO-1');
+      if (people[2]) mk(people[2], cfg.pkgQty - 1, 'PK-DEMO-2');
+    }
+    if (spec.loyalty && people.length) {
+      const goal = cfg.loyaltyGoal;
+      const card = (p) => loyaltyCard(demoOrders, p.key, club, goal, vertical).earned;
+      if (people[1]) club.adjust[people[1].key] = Math.max(0, goal - card(people[1]));
+      if (people[3]) club.adjust[people[3].key] = Math.max(0, goal - 3 - card(people[3]));
+    }
+    return club;
+  }
+
   function buildDemoOrders(vertical, items, nowMs) {
     const spec = getAdminSpec(vertical);
     const flow = (ADMIN_SPECS[spec.vertical]).statuses.map(s => s.id);
@@ -672,5 +851,21 @@
     deliveriesBoard,
     upcomingFlowerDates,
     buildDemoOrders,
+    isPackageSale,
+    clubSpec,
+    clubConfig,
+    packageBalance,
+    sellPackage,
+    consumePackage,
+    undoPackageUse,
+    activePackageFor,
+    loyaltyCard,
+    loyaltyBoard,
+    redeemLoyalty,
+    packageSoldMessage,
+    packageUseNote,
+    loyaltyNote,
+    anonymizeClub,
+    buildDemoClub,
   };
 }));

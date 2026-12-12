@@ -57,12 +57,69 @@
       }
     }
 
-    function waLink(order, status) {
+    function waLink(order, status, note) {
       const msg = (STATUS_MESSAGES[vertical()] || {})[status];
       if (!order.customerPhone || !msg) return '';
       const name = String(order.customerName || '').split(' ')[0];
-      const text = `Olá${name ? ', ' + name : ''}! ${msg} (${getState().identity?.name || getState().storeName || ''} • ${order.id})`;
+      const text = `Olá${name ? ', ' + name : ''}! ${msg}${note ? ' ' + note : ''} (${storeName()} • ${order.id})`;
       return A.buildWhatsAppLink(order.customerPhone, text);
+    }
+
+    const storeName = () => getState().identity?.name || getState().storeName || '';
+
+    // v20: pacotes e fidelidade. Em demo, usa um "clube" de exemplo separado do real.
+    function loadClub() {
+      const { orders, demo } = loadOrders();
+      const data = adminData();
+      if (demo && !data.demoClub) {
+        data.demoClub = A.buildDemoClub(vertical(), orders, getState().items || [], new Date().toISOString());
+        store.saveAdminData(vertical(), data);
+      }
+      const club = data[demo ? 'demoClub' : 'club'] || {};
+      return { cfg: {}, packages: [], redemptions: {}, adjust: {}, ...club };
+    }
+    function saveClub(club) { saveAdminData({ [loadOrders().demo ? 'demoClub' : 'club']: club }); }
+    function clubCfg(club) { return A.clubConfig(vertical(), (club || loadClub()).cfg, getState().items || []); }
+
+    // Registra uma venda feita no balcão (ex.: pacote) no histórico certo (real ou demo).
+    function addOrder(entry) {
+      if (loadOrders().demo) {
+        const data = adminData();
+        const rec = { id: `DEMO-PK${String((data.demoOrders || []).length + 1).padStart(2, '0')}`, demo: true, storeId: vertical(), createdAt: new Date().toISOString(), ...entry };
+        data.demoOrders = [rec, ...(data.demoOrders || [])];
+        store.saveAdminData(vertical(), data);
+        return rec;
+      }
+      return store.recordOrder({ storeId: vertical(), ...entry });
+    }
+
+    // Contexto do clube calculado uma vez por render (o card de pedido consulta).
+    let clubCtx = null;
+    function buildClubCtx(orders) {
+      const cs = A.clubSpec(vertical());
+      if (!cs) return null;
+      const club = loadClub();
+      return { cs, club, cfg: clubCfg(club), orders };
+    }
+    function clubBits(o) {
+      if (!clubCtx || A.isPackageSale(o)) return { pills: '', pkg: null, note: '' };
+      const { cs, club, cfg, orders } = clubCtx;
+      const pills = [];
+      let note = '';
+      const pkg = cs.packages ? A.activePackageFor(club.packages, o) : null;
+      if (pkg) {
+        const b = A.packageBalance(pkg);
+        pills.push(`<span class="biz-pill biz-pill-club">Pacote: ${b.remaining} de ${b.total}</span>`);
+        note = A.packageUseNote(b.remaining - 1, vertical());
+      } else if (cs.loyalty) {
+        const key = A.customerKeyOf(o);
+        if (key) {
+          const card = A.loyaltyCard(orders, key, club, cfg.loyaltyGoal, vertical());
+          pills.push(card.ready ? `<span class="biz-pill biz-pill-club">🎁 Prêmio disponível</span>` : `<span class="biz-pill biz-pill-club">Fidelidade ${card.stamps}/${card.goal}</span>`);
+          note = A.loyaltyNote({ stamps: Math.min(card.goal, card.stamps + 1), goal: card.goal, reward: cfg.loyaltyReward });
+        }
+      }
+      return { pills: pills.join(' '), pkg, note };
     }
 
     function timeOf(iso) {
@@ -108,7 +165,10 @@
       const next = A.nextStatus(v, o.status);
       const items = (o.items || []).map(i => `${Number(i.qty || 1)}× ${esc(i.name)}${i.variant ? ' <span class="biz-muted">(' + esc(i.variant) + ')</span>' : ''}`).join('<br>');
       const nextLabel = next ? A.statusLabel(v, next) : '';
-      const wa = next ? waLink(o, next) : '';
+      const club = clubBits(o);
+      const isDone = Boolean(clubCtx && next === clubCtx.cs.doneStatus);
+      const usePkg = Boolean(isDone && club.pkg);
+      const wa = next ? waLink(o, next, isDone ? club.note : '') : '';
       const canCancel = !['entregue', 'cancelado', 'atendido', 'faltou'].includes(A.normalizeStatus(v, o.status));
       return `<article class="biz-order${opts.late ? ' is-late' : ''}" data-order="${esc(o.id)}">
         <header class="biz-order-head">
@@ -116,7 +176,7 @@
             <strong class="biz-order-name">${esc(o.customerName || 'Cliente')}</strong>
             <span class="biz-muted num-tabular">${esc(o.id)} • ${esc(timeOf(o.createdAt))}${opts.waitMin !== undefined ? ` • <span class="biz-wait">${Number(opts.waitMin)} min</span>` : ''}</span>
           </div>
-          ${statusPill(o.status)}
+          <span class="biz-order-pills">${club.pills}${A.isPackageSale(o) ? '<span class="biz-pill biz-pill-club">Venda de pacote</span>' : ''}${statusPill(o.status)}</span>
         </header>
         <p class="biz-order-items">${items || '<span class="biz-muted">Sem itens</span>'}</p>
         ${orderDetails(o)}
@@ -127,7 +187,7 @@
             ${v === 'barbearia' && A.normalizeStatus(v, o.status) === 'novo' ? `<button type="button" class="btn btn-secondary btn-sm" data-action="set-status" data-id="${esc(o.id)}" data-status="faltou">Faltou</button>` : ''}
             ${canCancel ? `<button type="button" class="btn btn-ghost btn-sm" data-action="set-status" data-id="${esc(o.id)}" data-status="cancelado">Cancelar</button>` : ''}
             ${o.payDeposit50 && !o.balancePaid ? `<button type="button" class="btn btn-secondary btn-sm" data-action="balance-paid" data-id="${esc(o.id)}">Saldo recebido</button>` : ''}
-            ${next ? `<button type="button" class="btn btn-primary btn-sm" data-action="set-status" data-id="${esc(o.id)}" data-status="${esc(next)}" data-wa="${esc(wa)}">${esc(nextLabel)}${wa ? ' + avisar' : ''}</button>` : ''}
+            ${next ? `<button type="button" class="btn btn-primary btn-sm" data-action="set-status" data-id="${esc(o.id)}" data-status="${esc(next)}" data-wa="${esc(wa)}"${usePkg ? ` data-pkg="${esc(club.pkg.id)}"` : ''}>${esc(nextLabel)}${usePkg ? ' + usar pacote' : ''}${wa ? ' + avisar' : ''}</button>` : ''}
           </div>
         </footer>
       </article>`;
@@ -176,6 +236,17 @@
         const stock = A.computeStock(getState().items, data.stockBase, orders);
         const low = A.lowStockAlerts(getState().items, stock, s.lowStockThreshold);
         if (low.length) out.push({ tab: 'stock', tone: low.some(l => l.oversold) ? 'danger' : 'warn', text: `${low.length} tamanho(s) com estoque baixo${low.some(l => l.oversold) ? ' (há venda sem estoque!)' : ''}` });
+      }
+      if (clubCtx) {
+        const { cs, club, cfg } = clubCtx;
+        if (cs.loyalty) {
+          const ready = A.loyaltyBoard(orders, club, cfg.loyaltyGoal, v).filter(c => c.ready).length;
+          if (ready) out.push({ tab: 'club', tone: 'ok', text: `${ready} cliente(s) com prêmio da fidelidade para entregar` });
+        }
+        if (cs.packages) {
+          const last = club.packages.filter(p => A.packageBalance(p).remaining === 1).length;
+          if (last) out.push({ tab: 'club', tone: 'warn', text: `${last} pacote(s) no último uso — ofereça a renovação` });
+        }
       }
       if (v === 'floricultura') {
         const todayBoard = A.deliveriesBoard(orders, today(), 1)[0];
@@ -466,17 +537,99 @@
         </div>`;
     }
 
+
+    // v20: aba de pacotes e fidelidade.
+    function dots(on, total, label) {
+      if (total > 12) return `<span class="biz-dots-num num-tabular" role="img" aria-label="${esc(label)}">${on}/${total}</span>`;
+      return `<span class="biz-dots" role="img" aria-label="${esc(label)}">${Array.from({ length: total }, (_, i) => `<span class="biz-dot${i < on ? ' is-on' : ''}"></span>`).join('')}</span>`;
+    }
+    function customerOptions(orders) {
+      return A.customersSummary(orders, today()).map(c => `<option value="${esc(c.key)}">${esc(c.name)}${c.phone ? ' • ' + esc(c.phone.slice(-4)) : ''}</option>`).join('');
+    }
+    function renderClub(orders) {
+      if (!clubCtx) return '<p class="biz-empty">Este nicho não usa pacotes nem fidelidade.</p>';
+      const { cs, club, cfg } = clubCtx;
+      const v = vertical();
+      const opts = customerOptions(orders);
+      const parts = [];
+      const intro = {
+        petshop: 'Pacote de banhos pago antes: cada banho concluído desconta 1 sozinho, e o tutor recebe no WhatsApp quantos faltam.',
+        barbearia: 'Pacote de cortes pago antes e cartão fidelidade. Cada atendimento concluído desconta do pacote ou ganha selo, e o cliente fica sabendo pelo WhatsApp.',
+        lanchonete: 'Cartão fidelidade sem papel: cada pedido entregue vale 1 selo, e o cliente vê o progresso na mensagem de entrega.',
+      }[v];
+      parts.push(`<p class="biz-muted">${esc(intro)}</p>`);
+      if (cs.packages) {
+        const active = club.packages.filter(p => A.packageBalance(p).remaining > 0);
+        const done = club.packages.filter(p => A.packageBalance(p).remaining <= 0);
+        const per = cfg.pkgQty ? cfg.pkgPrice / cfg.pkgQty : 0;
+        parts.push(`<section class="biz-card"><h3>Vender pacote</h3>
+          <p class="biz-club-offer"><strong>${esc(cfg.pkgLabel)}</strong> • ${brl(cfg.pkgPrice)} <span class="biz-muted">(${brl(per)} por ${esc(cfg.noun[0])})</span></p>
+          ${opts ? `<div class="biz-form-row">
+            <label class="biz-field">Cliente <select id="club-customer" class="text-input">${opts}</select></label>
+            ${v === 'petshop' ? '<label class="biz-field">Pet <input id="club-pet" class="text-input" type="text" maxlength="40" placeholder="Nome do pet" autocomplete="off"></label>' : ''}
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" data-action="club-sell">Vender e avisar no WhatsApp</button>` : '<p class="biz-muted">Os clientes aparecem aqui depois do primeiro pedido.</p>'}
+        </section>
+        <section class="biz-card"><h3>Pacotes ativos <span class="num-tabular">${active.length}</span></h3>
+          <div class="biz-list">${active.length ? active.map(p => {
+            const b = A.packageBalance(p);
+            const last = (p.uses || []).slice(-1)[0];
+            const renew = b.remaining === 1 && p.phone ? A.buildWhatsAppLink(p.phone, `Oi, ${String(p.name).split(' ')[0]}! Falta só 1 ${cfg.noun[0]} no seu pacote${p.petName ? ' do ' + p.petName : ''}. Quer já garantir o próximo? 😉`) : '';
+            return `<div class="biz-row" data-pkg-row="${esc(p.id)}">
+              <div><strong>${esc(p.name || 'Cliente')}</strong>${p.petName ? `<span class="biz-muted"> • ${esc(p.petName)}</span>` : ''}
+                <span class="biz-club-line">${dots(b.used, b.total, `${b.used} de ${b.total} usados`)} <span class="num-tabular">${b.remaining === 1 ? '<strong class="biz-danger">resta 1</strong>' : `restam ${b.remaining}`}</span>${last ? `<span class="biz-muted"> • último uso ${esc(dayLabel(A.localIsoDate(last.at)))}</span>` : ''}</span></div>
+              <div class="biz-row-actions">
+                ${renew ? `<a class="btn btn-secondary btn-sm" href="${esc(renew)}" target="_blank" rel="noopener">Oferecer renovação</a>` : ''}
+                ${b.used ? `<button type="button" class="btn btn-ghost btn-sm" data-action="club-undo" data-id="${esc(p.id)}">Desfazer último uso</button>` : ''}
+              </div>
+            </div>`;
+          }).join('') : '<p class="biz-empty">Nenhum pacote ativo.</p>'}</div>
+          ${done.length ? `<details class="biz-club-done"><summary>Encerrados (${done.length})</summary><div class="biz-list">${done.map(p => `<div class="biz-row"><div><strong>${esc(p.name || 'Cliente anônimo')}</strong>${p.petName ? `<span class="biz-muted"> • ${esc(p.petName)}</span>` : ''}<span class="biz-muted"> • ${esc(p.label)} usado</span></div>${p.key ? `<button type="button" class="btn btn-secondary btn-sm" data-action="club-renew" data-id="${esc(p.id)}">Renovar</button>` : ''}</div>`).join('')}</div></details>` : ''}
+        </section>`);
+      }
+      if (cs.loyalty) {
+        const board = A.loyaltyBoard(clubCtx.orders, club, cfg.loyaltyGoal, v);
+        const noun = v === 'lanchonete' ? 'pedidos entregues' : 'atendimentos';
+        parts.push(`<section class="biz-card"><h3>Cartão fidelidade</h3>
+          <p class="biz-muted">A cada ${cfg.loyaltyGoal} ${noun}: <strong>${esc(cfg.loyaltyReward)}</strong>.${cs.packages ? ' Visita paga com pacote não conta selo.' : ''}</p>
+          <div class="biz-list">${board.length ? board.map(c => `<div class="biz-row" data-loyal-row="${esc(c.key)}">
+              <div><strong>${esc(c.name)}</strong>
+                <span class="biz-club-line">${dots(c.stamps, c.goal, `${c.stamps} de ${c.goal} selos`)} ${c.ready ? `<span class="biz-pill biz-pill-club">🎁 ${esc(cfg.loyaltyReward)}</span>` : `<span class="biz-muted num-tabular">faltam ${c.toNext}</span>`}</span></div>
+              <div class="biz-row-actions">
+                ${c.ready ? `<button type="button" class="btn btn-primary btn-sm" data-action="club-redeem" data-key="${esc(c.key)}">Entregar prêmio</button>` : ''}
+              </div>
+            </div>`).join('') : '<p class="biz-empty">Os selos aparecem quando os pedidos forem concluídos.</p>'}</div>
+          ${opts ? `<details class="biz-club-paper"><summary>Cliente trouxe cartão de papel?</summary>
+            <div class="biz-form-row">
+              <label class="biz-field">Cliente <select id="club-stamp-customer" class="text-input">${opts}</select></label>
+              <label class="biz-field biz-field-sm">Selos <input id="club-stamp-qty" class="text-input" type="number" inputmode="numeric" min="1" max="${cfg.loyaltyGoal}" value="1"></label>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="club-stamp">Lançar selos</button>
+          </details>` : ''}
+        </section>`);
+      }
+      parts.push(`<details class="biz-card biz-club-rules"><summary>Ajustar regras</summary><div class="biz-form-row">
+        ${cs.loyalty ? `<label class="biz-field biz-field-sm">Selos para o prêmio <input class="text-input" type="number" inputmode="numeric" min="2" max="50" data-action="club-cfg" data-field="loyaltyGoal" value="${cfg.loyaltyGoal}"></label>
+        <label class="biz-field">Prêmio <input class="text-input" type="text" maxlength="60" data-action="club-cfg" data-field="loyaltyReward" value="${esc(cfg.loyaltyReward)}"></label>` : ''}
+        ${cs.packages ? `<label class="biz-field biz-field-sm">${esc(cfg.noun[1][0].toUpperCase() + cfg.noun[1].slice(1))} no pacote <input class="text-input" type="number" inputmode="numeric" min="2" max="50" data-action="club-cfg" data-field="pkgQty" value="${cfg.pkgQty}"></label>
+        <label class="biz-field biz-field-sm">Preço (R$) <input class="text-input" type="number" inputmode="decimal" min="1" step="0.01" data-action="club-cfg" data-field="pkgPrice" value="${cfg.pkgPrice}"></label>` : ''}
+      </div></details>`);
+      return parts.join('');
+    }
+
     const RENDERERS = {
       dashboard: renderDashboard, orders: renderOrders, customers: renderCustomers, cash: renderCash,
       queue: renderQueue, menu: renderMenu, production: renderProduction, deposits: renderDeposits,
       agenda: renderAgenda, reorder: renderReorder, os: renderOs, quotes: renderQuotes,
       commission: renderCommission, stock: renderStock, deliveries: renderDeliveries, dates: renderDates,
+      club: renderClub,
     };
 
     function render() {
       const s = spec();
       if (!s.tabs.some(t => t.id === activeTab)) activeTab = 'dashboard';
       const { orders, demo } = loadOrders();
+      clubCtx = buildClubCtx(orders);
       el('biz-admin-title').textContent = s.title;
       el('biz-admin-store').textContent = getState().identity?.name || getState().storeName || '';
       el('biz-admin-tabs').innerHTML = s.tabs.map(t => `<button type="button" role="tab" class="biz-tab" id="biz-tab-${esc(t.id)}" data-action="go-tab" data-tab="${esc(t.id)}" aria-selected="${t.id === activeTab}" tabindex="${t.id === activeTab ? '0' : '-1'}">${esc(t.label)}</button>`).join('');
@@ -491,7 +644,7 @@
       render();
       const body = el('biz-admin-body');
       const target = (selectors || []).map(sel => { try { return body.querySelector(sel); } catch { return null; } }).find(Boolean) || body;
-      if (target === body || target.matches('article')) target.setAttribute('tabindex', '-1');
+      if (target === body || !target.matches('a[href], button, input, select, textarea, summary, [tabindex]')) target.setAttribute('tabindex', '-1');
       target.focus({ preventScroll: true });
     }
 
@@ -525,9 +678,19 @@
         const patch = { status };
         if (status === 'cancelado') patch.stockReturned = true;
         patch[`at_${status}`] = new Date().toISOString();
+        let toast = `${A.statusLabel(vertical(), status)} ✔`;
+        if (btn.dataset.pkg) {
+          const club = loadClub();
+          const r = A.consumePackage(club.packages, btn.dataset.pkg, btn.dataset.id, patch[`at_${status}`]);
+          if (r.consumed) {
+            saveClub({ ...club, packages: r.packages });
+            patch.pkgId = btn.dataset.pkg;
+            toast = `${A.statusLabel(vertical(), status)} ✔ ${A.packageUseNote(A.packageBalance(r.pkg).remaining, vertical())}`;
+          }
+        }
         patchOrder(btn.dataset.id, patch);
         if (btn.dataset.wa) window.open(btn.dataset.wa, '_blank', 'noopener');
-        showToast(`${A.statusLabel(vertical(), status)} ✔`);
+        showToast(toast);
         const id = CSS.escape(btn.dataset.id);
         renderKeepingFocus([`[data-order="${id}"] [data-action="set-status"].btn-primary`, `[data-order="${id}"]`]);
       } else if (action === 'balance-paid') {
@@ -550,11 +713,70 @@
         if (!window.confirm(`Apagar nome, telefone e endereço deste cliente de ${target.length} pedido(s)? O valor das vendas continua no caixa. Não dá para desfazer.`)) return;
         const patch = A.anonymizePatch();
         target.forEach(o => patchOrder(o.id, patch));
+        if (A.clubSpec(vertical())) saveClub(A.anonymizeClub(loadClub(), key));
         showToast('Dados do cliente apagados ✔');
         renderKeepingFocus(['[data-action="forget-customer"]', '[data-tab="customers"]']);
+      } else if (action === 'club-sell' || action === 'club-renew') clubSell(btn);
+      else if (action === 'club-undo') {
+        const club = loadClub();
+        saveClub({ ...club, packages: A.undoPackageUse(club.packages, btn.dataset.id) });
+        showToast('Último uso desfeito ✔');
+        renderKeepingFocus([`[data-pkg-row="${CSS.escape(btn.dataset.id)}"] [data-action="club-undo"]`, `[data-pkg-row="${CSS.escape(btn.dataset.id)}"]`]);
+      } else if (action === 'club-redeem') {
+        const key = btn.dataset.key;
+        const club = loadClub();
+        const cfg = clubCfg(club);
+        const who = A.loyaltyBoard(loadOrders().orders, club, cfg.loyaltyGoal, vertical()).find(c => c.key === key);
+        saveClub(A.redeemLoyalty(club, key, new Date().toISOString()));
+        if (who && who.phone) window.open(A.buildWhatsAppLink(who.phone, `Oi, ${String(who.name).split(' ')[0]}! Seu cartão fidelidade fechou e o prêmio é seu: ${cfg.loyaltyReward} 🎁 Obrigado pela preferência! (${storeName()})`), '_blank', 'noopener');
+        showToast('Prêmio entregue ✔ O cartão recomeça do zero.');
+        renderKeepingFocus(['[data-action="club-redeem"]', `[data-loyal-row="${CSS.escape(key)}"]`]);
+      } else if (action === 'club-stamp') {
+        const key = el('club-stamp-customer')?.value;
+        const qty = Math.round(Number(el('club-stamp-qty')?.value || 0));
+        if (!key || !(qty > 0)) { showToast('Escolha o cliente e quantos selos ele tinha.'); return; }
+        const club = loadClub();
+        const adjust = { ...club.adjust, [key]: Math.min(500, (Number(club.adjust[key]) || 0) + qty) };
+        saveClub({ ...club, adjust });
+        showToast(`${qty} selo(s) lançados ✔`);
+        renderKeepingFocus([`[data-loyal-row="${CSS.escape(key)}"]`, '[data-action="club-stamp"]']);
       } else if (action === 'export-csv') exportCsv(loadOrders().orders);
       else if (action === 'print') window.print();
       else if (action === 'print-cards') printDayCards(btn.dataset.day);
+    }
+
+
+    // Vende um pacote: registra a venda no caixa, cria o saldo e abre o WhatsApp com a confirmação.
+    function clubSell(btn) {
+      const cs = A.clubSpec(vertical());
+      if (!cs || !cs.packages) return;
+      const club = loadClub();
+      const cfg = clubCfg(club);
+      const { orders } = loadOrders();
+      let key; let petName = '';
+      if (btn.dataset.action === 'club-renew') {
+        const prev = club.packages.find(p => p.id === btn.dataset.id);
+        if (!prev || !prev.key) return;
+        key = prev.key; petName = prev.petName || '';
+      } else {
+        key = el('club-customer')?.value;
+        petName = String(el('club-pet')?.value || '').trim().slice(0, 40);
+        if (vertical() === 'petshop' && !petName) {
+          showToast('Escreva o nome do pet: o pacote vale para ele.');
+          el('club-pet')?.focus();
+          return;
+        }
+      }
+      const cust = A.customersSummary(orders, today()).find(c => c.key === key);
+      if (!cust) { showToast('Escolha um cliente.'); return; }
+      const now = new Date().toISOString();
+      const sale = addOrder({ kind: 'package', status: cs.doneStatus, createdAt: now, customerName: cust.name, customerPhone: cust.phone, channel: 'Balcão',
+        paymentMethod: 'Pix', itemCount: 1, total: cfg.pkgPrice, petName, items: [{ name: cfg.pkgLabel, qty: 1, price: cfg.pkgPrice }] });
+      const { packages, pkg } = A.sellPackage(club.packages, { key, name: cust.name, phone: cust.phone, petName, label: cfg.pkgLabel, qty: cfg.pkgQty, price: cfg.pkgPrice, atIso: now, orderId: sale.id });
+      saveClub({ ...club, packages });
+      if (cust.phone) window.open(A.buildWhatsAppLink(cust.phone, A.packageSoldMessage(pkg, cust.name, storeName(), vertical())), '_blank', 'noopener');
+      showToast(`${cfg.pkgLabel} vendido ✔ Entrou no caixa de hoje.`);
+      renderKeepingFocus([`[data-pkg-row="${CSS.escape(pkg.id)}"]`, '[data-action="club-sell"]']);
     }
 
     function onInput(e) {
@@ -571,6 +793,19 @@
       const t = e.target;
       if (!t.dataset || !el('business-admin').contains(t)) return;
       if (t.dataset.action === 'pick-day' && t.value) { selectedDay = t.value; render(); }
+      if (t.dataset.action === 'club-cfg') {
+        const club = loadClub();
+        const field = t.dataset.field;
+        const value = t.type === 'number' ? Number(t.value) : String(t.value || '').trim();
+        saveClub({ ...club, cfg: { ...club.cfg, [field]: value } });
+        render();
+        const body = el('biz-admin-body');
+        const rules = body.querySelector('.biz-club-rules');
+        if (rules) rules.open = true;
+        const back = body.querySelector(`[data-action="club-cfg"][data-field="${CSS.escape(field)}"]`);
+        (back || body).focus({ preventScroll: true });
+        showToast('Regra salva ✔');
+      }
       if (t.dataset.action === 'commission-pct') {
         saveAdminData({ commissionPct: Math.min(100, Math.max(0, Number(t.value || 0))) });
         render();
