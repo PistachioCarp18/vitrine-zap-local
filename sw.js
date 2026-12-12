@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vitrine-zap-v20-02';
+const CACHE_NAME = 'vitrine-zap-v20-03';
 const ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const ASSETS = [
   './styles/admin.css',
   './app.js',
   './src/store.js',
+  './src/quote.js',
   './src/presets.js',
   './src/qrcode.js',
   './src/brand/design-systems.js',

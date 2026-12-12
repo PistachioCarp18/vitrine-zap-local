@@ -81,6 +81,26 @@
     function saveClub(club) { saveAdminData({ [loadOrders().demo ? 'demoClub' : 'club']: club }); }
     function clubCfg(club) { return A.clubConfig(vertical(), (club || loadClub()).cfg, getState().items || []); }
 
+    // v20: orçamento por link. Em demo, usa orçamentos de exemplo separados dos reais.
+    const Q = () => root.VitrineQuote;
+    function loadQuotes() {
+      const { demo } = loadOrders();
+      const data = adminData();
+      if (demo && !Array.isArray(data.demoQuotes)) {
+        data.demoQuotes = Q().buildDemoQuotes(vertical(), new Date().toISOString());
+        store.saveAdminData(vertical(), data);
+      }
+      return { quotes: data[demo ? 'demoQuotes' : 'quotes'] || [], demo };
+    }
+    function saveQuotes(quotes) { saveAdminData({ [loadOrders().demo ? 'demoQuotes' : 'quotes']: quotes }); }
+    const emptyDraft = () => ({ customerName: '', customerPhone: '', vehicleModel: '', vehiclePlate: '', eventDate: '', note: '', sourceOrderId: '',
+      validityDays: (Q() && Q().quoteSpec(vertical()) || {}).validityDays || 7, items: [{ name: '', price: '', qty: 1, optional: false }] });
+    let quoteDraft = null;
+    let quoteDraftOpen = false;
+    const draft = () => { if (!quoteDraft || quoteDraft.vertical !== vertical()) quoteDraft = { ...emptyDraft(), vertical: vertical() }; return quoteDraft; };
+    const storeContact = () => { const st = getState(); return { whatsapp: st.whatsapp || st.contact?.whatsapp || '', pixKey: typeof st.pixKey === 'string' ? st.pixKey : (st.contact?.pixKey || '') }; };
+    const appBase = () => `${window.location.origin}${window.location.pathname}`;
+
     // Registra uma venda feita no balcão (ex.: pacote) no histórico certo (real ou demo).
     function addOrder(entry) {
       if (loadOrders().demo) {
@@ -217,6 +237,10 @@
         if (r.length) out.push({ tab: 'reorder', tone: 'warn', text: `${r.length} cliente(s) para lembrar da recompra` });
         const agenda = A.dayAgenda(orders, today()).filter(o => o.status === 'novo');
         if (agenda.length) out.push({ tab: 'agenda', tone: 'info', text: `${agenda.length} pet(s) agendados hoje` });
+      }
+      if (root.VitrineQuote && root.VitrineQuote.quoteSpec(v)) {
+        const w = root.VitrineQuote.quoteBoard(loadQuotes().quotes, today()).waiting.filter(x => x.daysLeft <= 2);
+        if (w.length) out.push({ tab: 'quotes', tone: 'warn', text: `${w.length} orçamento(s) por link sem resposta — vencendo` });
       }
       if (v === 'oficina') {
         const q = A.expiringQuotes(orders, today(), getState().quoteValidityDays || s.quoteValidityDays, 2);
@@ -400,21 +424,82 @@
       }).join('')}</div>`;
     }
 
+    function draftTotalText() {
+      const items = draft().items.map(i => ({ ...i, price: Number(i.price) || 0, qty: Number(i.qty) || 1 })).filter(i => i.name);
+      const all = Q().quoteTotals(items, items.map((_, idx) => idx));
+      const base = Q().quoteTotals(items, []);
+      return base.total !== all.total ? `${formatBrl(base.total)} a ${formatBrl(all.total)}` : formatBrl(all.total);
+    }
+    function renderQuoteForm() {
+      const qs = Q().quoteSpec(vertical());
+      const d = draft();
+      const catalog = (getState().items || []).filter(i => Number(i.price) > 0).slice(0, 80);
+      const f = (field, label, attrs = '', cls = 'biz-field') => `<label class="${cls}">${label} <input class="text-input" data-action="quote-field" data-field="${field}" value="${esc(d[field] || '')}" ${attrs}></label>`;
+      return `<details class="biz-card biz-quote-new" ${quoteDraftOpen ? 'open' : ''}><summary><h3>${esc(qs.newLabel)}</h3></summary>
+        <div class="biz-form-row">${f('customerName', 'Cliente', 'type="text" maxlength="60" autocomplete="off"')}${f('customerPhone', 'WhatsApp do cliente', 'type="tel" inputmode="tel" maxlength="20" placeholder="(15) 99999-0000"')}</div>
+        ${qs.vehicle ? `<div class="biz-form-row">${f('vehicleModel', 'Veículo', 'type="text" maxlength="40" placeholder="Ex.: Onix 2019"')}${f('vehiclePlate', 'Placa', 'type="text" maxlength="8" autocapitalize="characters"', 'biz-field biz-field-sm')}</div>`
+          : `<div class="biz-form-row">${f('eventDate', 'Data do evento', `type="date" min="${today()}"`, 'biz-field biz-field-sm')}</div>`}
+        <fieldset class="biz-quote-items"><legend>Itens</legend>
+          ${d.items.map((it, idx) => `<div class="biz-quote-item" data-qitem="${idx}">
+            <label class="biz-field">Descrição <input class="text-input" type="text" maxlength="80" data-action="quote-item" data-idx="${idx}" data-field="name" value="${esc(it.name)}" placeholder="${esc(qs.itemHint)}"></label>
+            <label class="biz-field biz-field-sm">Qtd. <input class="text-input num-tabular" type="number" inputmode="numeric" min="1" max="99" data-action="quote-item" data-idx="${idx}" data-field="qty" value="${esc(it.qty || 1)}"></label>
+            <label class="biz-field biz-field-sm">Valor un. (R$) <input class="text-input num-tabular" type="number" inputmode="decimal" min="0" step="0.01" data-action="quote-item" data-idx="${idx}" data-field="price" value="${esc(it.price)}"></label>
+            <div class="biz-quote-item-foot"><label class="biz-check"><input type="checkbox" data-action="quote-item" data-idx="${idx}" data-field="optional" ${it.optional ? 'checked' : ''}> Opcional (o cliente pode tirar)</label>
+            ${d.items.length > 1 ? `<button type="button" class="btn btn-ghost btn-sm" data-action="quote-del-item" data-idx="${idx}" aria-label="Remover item ${idx + 1}">Remover</button>` : ''}</div>
+          </div>`).join('')}
+          <div class="biz-order-actions biz-quote-add">
+            <button type="button" class="btn btn-secondary btn-sm" data-action="quote-add-item">+ Item</button>
+            ${catalog.length ? `<label class="biz-field">Ou do catálogo <select class="text-input" id="quote-catalog" data-action="quote-add-catalog"><option value="">Escolher serviço/produto…</option>${catalog.map(i => `<option value="${esc(i.id)}">${esc(i.name)} • ${brl(i.price)}</option>`).join('')}</select></label>` : ''}
+          </div>
+        </fieldset>
+        <div class="biz-form-row">${f('validityDays', 'Validade (dias)', 'type="number" inputmode="numeric" min="1" max="60"', 'biz-field biz-field-sm')}${f('note', 'Observação para o cliente', 'type="text" maxlength="200" placeholder="Ex.: garantia de 3 meses nas peças"')}</div>
+        <p class="biz-quote-total">Total: <strong class="num-tabular" id="quote-draft-total">${esc(draftTotalText())}</strong>${qs.depositPct ? `<span class="biz-muted"> • sinal de ${qs.depositPct}% por Pix no link${storeContact().pixKey ? '' : ' (cadastre a chave Pix no Estúdio)'}</span>` : ''}</p>
+        <button type="button" class="btn btn-primary btn-block" data-action="quote-send">Enviar link pelo WhatsApp</button>
+      </details>`;
+    }
+    function quoteRow(q) {
+      const left = q.expired ? '<span class="biz-danger">vencido</span>' : q.daysLeft === 0 ? 'vence hoje' : `vence em ${q.daysLeft} dia(s)`;
+      const link = `${appBase()}#orcamento=${Q().encodeQuoteLink(q)}`;
+      const wa = A.buildWhatsAppLink(q.customerPhone || '', Q().quoteSendMessage(q, link, formatBrl));
+      return `<div class="biz-row" data-quote-row="${esc(q.id)}">
+        <div><strong>${esc(q.customerName || 'Cliente')}</strong> ${q.vehiclePlate ? `<span class="biz-plate">${esc(q.vehiclePlate)}</span>` : ''}<span class="biz-muted"> • ${esc(q.id)} • ${brl(q.total)} • ${left}</span>
+          <div class="biz-muted biz-quote-sum">${esc(q.items.map(i => i.name).join(', '))}</div></div>
+        <div class="biz-order-actions">
+          <a class="btn btn-secondary btn-sm" href="${esc(wa)}" target="_blank" rel="noopener">Reenviar</a>
+          <button type="button" class="btn btn-ghost btn-sm" data-action="quote-decline" data-id="${esc(q.id)}">Recusou</button>
+          <button type="button" class="btn btn-primary btn-sm" data-action="quote-approve-manual" data-id="${esc(q.id)}">Aprovou por telefone</button>
+        </div></div>`;
+    }
     function renderQuotes(orders) {
-      const validity = getState().quoteValidityDays || spec().quoteValidityDays;
-      const q = A.expiringQuotes(orders, today(), validity, validity);
-      return `<p class="biz-muted">Orçamentos valem ${Number(validity)} dias. Quem não respondeu ainda pode virar serviço com um lembrete.</p>
-        <div class="biz-list">${q.length ? q.map(o => {
-          const text = `Olá, ${String(o.customerName || '').split(' ')[0]}! Seu orçamento ${o.id} para o ${o.vehicleModel || 'veículo'} vale até ${dayLabel(o.expiresIso)}. Podemos agendar o serviço?`;
-          const link = o.customerPhone ? A.buildWhatsAppLink(o.customerPhone, text) : '';
-          return `<div class="biz-row">
-            <div><strong>${esc(o.customerName)}</strong> ${o.vehiclePlate ? `<span class="biz-plate">${esc(o.vehiclePlate)}</span>` : ''}<span class="biz-muted"> • ${brl(o.total)} • ${o.expired ? '<span class="biz-danger">vencido</span>' : o.daysLeft === 0 ? 'vence hoje' : `vence em ${o.daysLeft} dia(s)`}</span></div>
-            <div class="biz-order-actions">
-              ${link ? `<a class="btn btn-secondary btn-sm" href="${esc(link)}" target="_blank" rel="noopener">Follow-up</a>` : ''}
-              <button type="button" class="btn btn-primary btn-sm" data-action="set-status" data-id="${esc(o.id)}" data-status="aprovado">Aprovado</button>
-            </div>
-          </div>`;
-        }).join('') : '<p class="biz-empty">Nenhum orçamento aguardando resposta.</p>'}</div>`;
+      const qs = Q().quoteSpec(vertical());
+      const board = Q().quoteBoard(loadQuotes().quotes, today());
+      let storefront = '';
+      if (vertical() === 'oficina') {
+        const validity = getState().quoteValidityDays || spec().quoteValidityDays;
+        const reqs = A.expiringQuotes(orders.filter(o => o.kind !== 'quote'), today(), validity, validity);
+        storefront = `<section class="biz-card"><h3>Pedidos de orçamento da vitrine <span class="num-tabular">${reqs.length}</span></h3>
+          <p class="biz-muted">O cliente descreveu o problema; monte os valores e mande o link para ele aprovar.</p>
+          <div class="biz-list">${reqs.length ? reqs.map(o => {
+            const text = `Olá, ${String(o.customerName || '').split(' ')[0]}! Seu orçamento ${o.id} para o ${o.vehicleModel || 'veículo'} vale até ${dayLabel(o.expiresIso)}. Podemos agendar o serviço?`;
+            const link = o.customerPhone ? A.buildWhatsAppLink(o.customerPhone, text) : '';
+            return `<div class="biz-row">
+              <div><strong>${esc(o.customerName)}</strong> ${o.vehiclePlate ? `<span class="biz-plate">${esc(o.vehiclePlate)}</span>` : ''}<span class="biz-muted"> • ${brl(o.total)} • ${o.expired ? '<span class="biz-danger">vencido</span>' : o.daysLeft === 0 ? 'vence hoje' : `vence em ${o.daysLeft} dia(s)`}</span></div>
+              <div class="biz-order-actions">
+                ${link ? `<a class="btn btn-ghost btn-sm" href="${esc(link)}" target="_blank" rel="noopener">Follow-up</a>` : ''}
+                <button type="button" class="btn btn-secondary btn-sm" data-action="quote-from-order" data-id="${esc(o.id)}">Montar orçamento</button>
+                <button type="button" class="btn btn-primary btn-sm" data-action="set-status" data-id="${esc(o.id)}" data-status="aprovado">Aprovado</button>
+              </div></div>`;
+          }).join('') : '<p class="biz-empty">Nenhum pedido de orçamento esperando.</p>'}</div></section>`;
+      }
+      return `<p class="biz-muted">${esc(qs.intro)}</p>
+        ${renderQuoteForm()}
+        <section class="biz-card"><h3>Aguardando o cliente <span class="num-tabular">${board.waiting.length}</span></h3>
+          <div class="biz-list">${board.waiting.length ? board.waiting.map(quoteRow).join('') : '<p class="biz-empty">Nenhum orçamento esperando resposta.</p>'}</div></section>
+        ${storefront}
+        ${board.approved.length ? `<section class="biz-card"><h3>Aprovados <span class="num-tabular">${board.approved.length}</span></h3><div class="biz-list">${board.approved.slice(0, 6).map(q => `<div class="biz-row" data-quote-row="${esc(q.id)}">
+          <div><strong>${esc(q.customerName || 'Cliente')}</strong><span class="biz-muted"> • ${esc(q.id)} • ${brl(q.total)} • aprovado ${esc(dayLabel(Q().localIsoDate(q.approvedAt)))}${q.late ? ' • <span class="biz-danger">depois da validade</span>' : ''}</span>
+          ${q.items.some(i => i.optional) ? `<div class="biz-muted biz-quote-sum">${esc(Q().chosenItems(q.items, q.selected || []).map(i => i.name).join(', '))}</div>` : ''}</div>
+          <span class="biz-pill biz-pill-ok">Aprovado</span></div>`).join('')}</div></section>` : ''}`;
     }
 
     function renderCommission(orders) {
@@ -714,6 +799,7 @@
         const patch = A.anonymizePatch();
         target.forEach(o => patchOrder(o.id, patch));
         if (A.clubSpec(vertical())) saveClub(A.anonymizeClub(loadClub(), key));
+        if (Q() && Q().quoteSpec(vertical())) saveQuotes(Q().anonymizeQuotes(loadQuotes().quotes, key));
         showToast('Dados do cliente apagados ✔');
         renderKeepingFocus(['[data-action="forget-customer"]', '[data-tab="customers"]']);
       } else if (action === 'club-sell' || action === 'club-renew') clubSell(btn);
@@ -740,11 +826,100 @@
         saveClub({ ...club, adjust });
         showToast(`${qty} selo(s) lançados ✔`);
         renderKeepingFocus([`[data-loyal-row="${CSS.escape(key)}"]`, '[data-action="club-stamp"]']);
-      } else if (action === 'export-csv') exportCsv(loadOrders().orders);
+      } else if (action.startsWith('quote-')) quoteAction(action, btn);
+      else if (action === 'export-csv') exportCsv(loadOrders().orders);
       else if (action === 'print') window.print();
       else if (action === 'print-cards') printDayCards(btn.dataset.day);
     }
 
+
+    function focusQuote(selectors) {
+      quoteDraftOpen = true;
+      renderKeepingFocus(selectors);
+    }
+    // Aprovado: atualiza a OS/encomenda de origem ou cria uma nova com os itens escolhidos.
+    function registerApproved(q) {
+      const order = Q().quoteToOrder(q);
+      const { orders } = loadOrders();
+      const src = q.sourceOrderId && orders.find(o => o.id === q.sourceOrderId);
+      if (src) { patchOrder(src.id, { status: order.status, items: order.items, itemCount: order.itemCount, total: order.total, quoteId: q.id, [`at_${order.status}`]: q.approvedAt }); return src.id; }
+      if (orders.some(o => o.id === order.id)) return order.id;
+      return addOrder(order).id;
+    }
+    function quoteAction(action, btn) {
+      const d = draft();
+      if (action === 'quote-add-item') {
+        d.items.push({ name: '', price: '', qty: 1, optional: false });
+        focusQuote([`[data-qitem="${d.items.length - 1}"] input[data-field="name"]`]);
+      } else if (action === 'quote-del-item') {
+        d.items.splice(Number(btn.dataset.idx), 1);
+        if (!d.items.length) d.items.push({ name: '', price: '', qty: 1, optional: false });
+        focusQuote(['[data-action="quote-add-item"]']);
+      } else if (action === 'quote-from-order') {
+        const o = loadOrders().orders.find(x => x.id === btn.dataset.id);
+        if (!o) return;
+        quoteDraft = { ...emptyDraft(), vertical: vertical(), customerName: o.customerName || '', customerPhone: o.customerPhone || '', vehicleModel: o.vehicleModel || '', vehiclePlate: o.vehiclePlate || '',
+          sourceOrderId: o.id, note: '', items: (o.items || []).map(i => ({ name: i.name, qty: i.qty || 1, price: i.price || '', optional: false })) };
+        if (!quoteDraft.items.length) quoteDraft.items = [{ name: o.vehicleSymptom ? `Diagnóstico: ${o.vehicleSymptom}`.slice(0, 80) : '', price: '', qty: 1, optional: false }];
+        showToast(`Dados de ${o.customerName || 'cliente'} trazidos para o orçamento. Ajuste os valores.`);
+        focusQuote(['[data-qitem="0"] input[data-field="price"]']);
+        el('biz-admin-body').querySelector('.biz-quote-new')?.scrollIntoView({ block: 'start' });
+      } else if (action === 'quote-send') {
+        const items = d.items.map(i => ({ ...i, price: Number(i.price) || 0, qty: Number(i.qty) || 1 })).filter(i => String(i.name).trim());
+        if (!String(d.customerName).trim()) { showToast('Escreva o nome do cliente.'); focusQuote(['[data-field="customerName"]']); return; }
+        if (!items.length || items.every(i => !(i.price > 0))) { showToast('Coloque ao menos um item com valor.'); focusQuote(['[data-qitem="0"] input[data-field="name"]']); return; }
+        const { id, nonce } = Q().newQuoteIds();
+        const c = storeContact();
+        const q = Q().buildQuote({ ...d, id, nonce, items, vertical: vertical(), storeName: storeName(), storeWhatsapp: c.whatsapp, pixKey: c.pixKey });
+        const { quotes } = loadQuotes();
+        saveQuotes([q, ...quotes].slice(0, 200));
+        const link = `${appBase()}#orcamento=${Q().encodeQuoteLink(q)}`;
+        window.open(A.buildWhatsAppLink(q.customerPhone || '', Q().quoteSendMessage(q, link, formatBrl)), '_blank', 'noopener');
+        quoteDraft = null; quoteDraftOpen = false;
+        showToast(`Orçamento ${q.id} enviado ✔ Quando o cliente aprovar, chega um link aqui.`);
+        renderKeepingFocus([`[data-quote-row="${CSS.escape(q.id)}"]`]);
+      } else if (action === 'quote-decline' || action === 'quote-approve-manual') {
+        const { quotes } = loadQuotes();
+        const q = quotes.find(x => x.id === btn.dataset.id);
+        if (!q) return;
+        if (action === 'quote-decline') {
+          saveQuotes(quotes.map(x => (x.id === q.id ? { ...x, state: 'recusado', declinedAt: new Date().toISOString() } : x)));
+          showToast(`Orçamento ${q.id} marcado como recusado.`);
+          renderKeepingFocus(['[data-quote-row] [data-action="quote-decline"]', '[data-action="quote-send"]']);
+          return;
+        }
+        const all = q.items.map((_, idx) => idx);
+        const r = Q().applyApproval(quotes, { id: q.id, nonce: q.nonce, selected: all }, new Date().toISOString());
+        saveQuotes(r.quotes);
+        const orderId = registerApproved(r.quote);
+        showToast(`Orçamento ${q.id} aprovado ✔ ${vertical() === 'oficina' ? 'OS' : 'Pedido'} ${orderId} em ${A.statusLabel(vertical(), Q().quoteToOrder(r.quote).status)}.`);
+        renderKeepingFocus([`[data-quote-row="${CSS.escape(q.id)}"]`]);
+      }
+    }
+
+    // Link "Registrar na Gestão" que o cliente mandou ao aprovar.
+    function applyApprovalToken(token) {
+      const appr = Q().decodeApproval(token);
+      if (!appr) { showToast('Link de aprovação inválido.'); return null; }
+      const { quotes } = loadQuotes();
+      const r = Q().applyApproval(quotes, appr, new Date().toISOString());
+      if (r.result === 'approved') {
+        saveQuotes(r.quotes);
+        const orderId = registerApproved(r.quote);
+        showToast(`${appr.customerFirstName || 'Cliente'} aprovou o orçamento ${r.quote.id} ✔ ${formatBrl(r.quote.total)} • ${A.statusLabel(vertical(), Q().quoteToOrder(r.quote).status)} (${orderId})`);
+      } else if (r.result === 'already') showToast(`O orçamento ${r.quote.id} já estava aprovado.`);
+      else if (r.result === 'bad-code') showToast('O código desta aprovação não confere com o orçamento. Confirme com o cliente antes de seguir.');
+      else if (appr.items.length) {
+        // Orçamento feito em outro aparelho: registra para conferência, com os valores que vieram no link.
+        if (loadOrders().orders.some(o => o.id === appr.id)) { showToast(`O orçamento ${appr.id} já estava registrado.`); return 'already'; }
+        const items = appr.items.map(i => ({ name: i.name, qty: i.qty, price: i.price }));
+        const qs = Q().quoteSpec(vertical()) || {};
+        const rec = addOrder({ id: appr.id, kind: 'quote', quoteId: appr.id, quoteUnverified: true, status: qs.approveStatus || 'novo', customerName: appr.customerFirstName,
+          channel: 'WhatsApp', items, itemCount: items.reduce((a, i) => a + i.qty, 0), total: appr.total, ...(qs.depositPct === 50 ? { payDeposit50: true } : {}) });
+        showToast(`Orçamento ${appr.id} não estava neste aparelho: registrado como ${rec.id}. Confira os valores.`);
+      } else showToast('Orçamento não encontrado neste aparelho.');
+      return r.result;
+    }
 
     // Vende um pacote: registra a venda no caixa, cria o saldo e abre o WhatsApp com a confirmação.
     function clubSell(btn) {
@@ -781,6 +956,7 @@
 
     function onInput(e) {
       const t = e.target;
+      if (t.dataset && (t.dataset.action === 'quote-field' || t.dataset.action === 'quote-item')) { updateDraftFrom(t); return; }
       if (!t.dataset || t.dataset.action !== 'plate-search') return;
       if (t.dataset.action === 'plate-search') {
         plateQuery = t.value;
@@ -789,9 +965,33 @@
       }
     }
 
+    function updateDraftFrom(t) {
+      const d = draft();
+      quoteDraftOpen = true;
+      if (t.dataset.action === 'quote-field') d[t.dataset.field] = t.value;
+      else {
+        const it = d.items[Number(t.dataset.idx)];
+        if (!it) return;
+        it[t.dataset.field] = t.type === 'checkbox' ? t.checked : t.value;
+      }
+      const tot = el('quote-draft-total');
+      if (tot) tot.textContent = draftTotalText();
+    }
+
     function onChange(e) {
       const t = e.target;
       if (!t.dataset || !el('business-admin').contains(t)) return;
+      if (t.dataset.action === 'quote-item' && t.type === 'checkbox') updateDraftFrom(t);
+      if (t.dataset.action === 'quote-add-catalog' && t.value) {
+        const item = (getState().items || []).find(i => i.id === t.value);
+        if (item) {
+          const d = draft();
+          const blank = d.items.findIndex(i => !String(i.name).trim());
+          const row = { name: String(item.name).slice(0, 80), price: Number(item.price) || 0, qty: 1, optional: false };
+          if (blank >= 0) d.items[blank] = row; else d.items.push(row);
+          focusQuote(['#quote-catalog']);
+        }
+      }
       if (t.dataset.action === 'pick-day' && t.value) { selectedDay = t.value; render(); }
       if (t.dataset.action === 'club-cfg') {
         const club = loadClub();
@@ -885,7 +1085,7 @@
       el('close-admin-btn').addEventListener('click', close);
     }
 
-    return { bind, open, close, isOpen, render };
+    return { bind, open, close, isOpen, render, applyApprovalToken };
   }
 
   root.VitrineAdminUI = { create, STATUS_MESSAGES };

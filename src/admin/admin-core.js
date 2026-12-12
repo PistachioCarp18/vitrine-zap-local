@@ -61,7 +61,7 @@
         { id: 'pronta', label: 'Pronta' },
         { id: 'entregue', label: 'Retirada' },
       ],
-      modules: [{ id: 'production', label: 'Produção do Dia' }, { id: 'deposits', label: 'Sinais Pix' }],
+      modules: [{ id: 'production', label: 'Produção do Dia' }, { id: 'quotes', label: 'Orçamentos' }, { id: 'deposits', label: 'Sinais Pix' }],
       ownerPain: 'Bolo esquecido ou sinal não cobrado é prejuízo: a produção soma o que assar por data.',
     },
     petshop: {
@@ -86,7 +86,7 @@
         { id: 'pronto', label: 'Pronto' },
         { id: 'entregue', label: 'Entregue' },
       ],
-      modules: [{ id: 'os', label: 'Ordens de Serviço' }, { id: 'quotes', label: 'Orçamentos Vencendo' }],
+      modules: [{ id: 'os', label: 'Ordens de Serviço' }, { id: 'quotes', label: 'Orçamentos' }],
       quoteValidityDays: 7,
       ownerPain: 'Orçamento sem retorno é carro que vai para outra oficina: veja quem precisa de follow-up.',
     },
@@ -124,7 +124,7 @@
         { id: 'saiu', label: 'Saiu p/ entrega' },
         { id: 'entregue', label: 'Entregue' },
       ],
-      modules: [{ id: 'deliveries', label: 'Entregas & Cartões' }, { id: 'dates', label: 'Datas Fortes' }],
+      modules: [{ id: 'deliveries', label: 'Entregas & Cartões' }, { id: 'quotes', label: 'Eventos' }, { id: 'dates', label: 'Datas Fortes' }],
       ownerPain: 'Flor atrasada no Dia das Mães é cliente perdido: entregas por janela e cartões prontos para imprimir.',
     },
   };

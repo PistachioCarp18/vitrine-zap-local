@@ -220,3 +220,22 @@ body.admin-lock { overflow: hidden; }
 }
 .biz-club-rules[open] summary { margin-bottom: 8px; }
 @media (forced-colors: active) { .biz-dot.is-on { background: CanvasText; } .biz-dot { border-color: CanvasText; } }
+
+/* v20 — orçamento por link */
+.biz-quote-new > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+.biz-quote-new > summary h3 { margin: 0; }
+.biz-quote-new[open] > summary { margin-bottom: 10px; }
+.biz-quote-items { border: 0; padding: 0; margin: 0 0 10px; min-width: 0; }
+.biz-quote-items legend { font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; padding: 0; }
+.biz-quote-item { display: flex; flex-wrap: wrap; gap: 8px 10px; padding: 10px; margin-bottom: 8px; border: 1px solid var(--hairline); border-radius: var(--radius-box); background: var(--surface-subtle); }
+.biz-quote-item .biz-field-sm { flex: 1 1 100px; }
+.biz-quote-item-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; flex: 1 1 100%; }
+.biz-check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 0.86rem; color: var(--text-primary); cursor: pointer; }
+.biz-check input { width: 20px; height: 20px; accent-color: var(--brand-primary); }
+.biz-quote-add { align-items: flex-end; margin-left: 0; }
+.biz-quote-add .biz-field { flex: 1 1 220px; }
+.biz-quote-total { margin: 4px 0 12px; font-size: 1rem; }
+.biz-quote-total strong { font-size: 1.15rem; }
+.biz-quote-sum { font-size: 0.8rem; margin-top: 2px; overflow-wrap: anywhere; }
+.biz-pill-ok { background: #ECFDF3; color: #067647; }
+@media (forced-colors: active) { .biz-quote-item { border-color: CanvasText; } }

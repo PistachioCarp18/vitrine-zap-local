@@ -34,6 +34,19 @@ try {
   await send('Page.enable'); await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   for (const spec of specs) {
+    // "@nome|/caminho|js" : página qualquer (ex.: tela do cliente), com JS opcional antes do print.
+    if (spec.startsWith('@')) {
+      const [name, urlPath, js] = spec.slice(1).split('|');
+      const [pth, hsh = ''] = urlPath.split('#'); await send('Page.navigate', { url: `http://localhost:4173${pth}${pth.includes('?') ? '&' : '?'}_=${Date.now()}${hsh ? '#' + hsh : ''}` });
+      for (let i = 0; i < 60; i++) { await sleep(250); try { if (await evaluate(`document.readyState==='complete' && !document.body.classList.contains('booting')`)) break; } catch { /* carregando */ } }
+      await sleep(1000);
+      if (js) { await evaluate(`(() => { ${js} })()`); await sleep(500); }
+      const { data } = await send('Page.captureScreenshot', { format: 'png' });
+      const file = path.join(outDir, `${name}.png`);
+      writeFileSync(file, Buffer.from(data, 'base64'));
+      console.log(file);
+      continue;
+    }
     const [vertical, tab, sel] = spec.split(':');
     await send('Page.navigate', { url: `http://localhost:4173/?vertical=${vertical}&admin=1&aba=${tab}&_=${Date.now()}` });
     for (let i = 0; i < 60; i++) { await sleep(250); try { if (await evaluate(`document.readyState==='complete' && !!document.querySelector('#biz-admin-body') && !document.getElementById('business-admin').classList.contains('hidden')`)) break; } catch { /* carregando */ } }
