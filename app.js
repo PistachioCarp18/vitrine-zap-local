@@ -15,7 +15,6 @@
     applyLinkContactSafety,
     evaluateStoreOpenStatus,
     buildWhatsAppOrderUrl,
-    normalizeBrPhone,
   } = window.VitrineIntegrations;
   const { renderQrSvg } = window.VitrineQrCode;
   const {
@@ -2712,7 +2711,9 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      if (adminUI && adminUI.isOpen()) {
+      if (document.getElementById('quote-view')) {
+        closeQuoteView();
+      } else if (adminUI && adminUI.isOpen()) {
         adminUI.close();
       } else if (!document.getElementById('size-guide-modal').classList.contains('hidden')) {
         closeSizeGuideModal();
@@ -3105,10 +3106,23 @@
   }
 
   // v20: orçamento por link — tela do cliente (#orcamento=...). Nada sai daqui sem o toque do cliente.
+  let quoteViewOpener = null;
+  function closeQuoteView() {
+    const wrap = document.getElementById('quote-view');
+    if (!wrap) return;
+    setBackgroundInert(wrap, false);
+    wrap.remove();
+    document.body.classList.remove('qv-lock');
+    const back = quoteViewOpener;
+    quoteViewOpener = null;
+    if (back && document.contains(back)) { try { back.focus({ preventScroll: true }); } catch { /* ignore */ } }
+  }
   function openQuoteView(token) {
     const Q = window.VitrineQuote;
     const q = Q && Q.decodeQuoteLink(token);
-    if (!q) { showToast('Link de orçamento inválido ou incompleto. Peça um novo à loja.'); return false; }
+    if (!q) { closeQuoteView(); showToast('Link de orçamento inválido ou incompleto. Peça um novo à loja.'); return false; }
+    closeQuoteView();
+    quoteViewOpener = document.activeElement && document.activeElement !== document.body ? document.activeElement : lastActivatedEl;
     const selected = new Set(q.items.map((it, idx) => (it.optional ? idx : -1)).filter(i => i >= 0));
     const wrap = document.createElement('div');
     wrap.id = 'quote-view';
@@ -3124,11 +3138,12 @@
       </div>
       <div id="qv-done" class="qv-done" hidden></div></div>`;
     document.body.appendChild(wrap);
-    document.body.classList.add('admin-lock');
+    document.body.classList.add('qv-lock');
+    setBackgroundInert(wrap, true);
     const body = wrap.querySelector('#qv-body');
     const paint = () => { body.innerHTML = Q.renderQuoteView(q, [...selected], { formatBrl, todayIso: todayIsoLocal() }); };
     paint();
-    const waTo = (text) => `https://wa.me/${q.storeWhatsapp ? normalizeBrPhone(q.storeWhatsapp) : ''}?text=${encodeURIComponent(text)}`;
+    const waTo = (text) => `https://wa.me/${Q.waNumber(q.storeWhatsapp)}?text=${encodeURIComponent(text)}`;
     body.addEventListener('change', (e) => {
       const idx = e.target.dataset && e.target.dataset.quoteOpt;
       if (idx === undefined) return;
@@ -3144,7 +3159,8 @@
     wrap.querySelector('#qv-approve').addEventListener('click', () => {
       const sel = [...selected];
       const adminUrl = `${window.location.origin}${window.location.pathname}?admin=1#aprovacao=${Q.encodeApproval(q, sel)}`;
-      window.open(waTo(Q.approvalMessage(q, sel, adminUrl, formatBrl)), '_blank', 'noopener');
+      const approveUrl = waTo(Q.approvalMessage(q, sel, adminUrl, formatBrl));
+      window.open(approveUrl, '_blank', 'noopener');
       const dep = Q.depositAmount(q, sel);
       const done = wrap.querySelector('#qv-done');
       let pix = '';
@@ -3153,12 +3169,15 @@
           const code = generatePixBrCode({ pixKey: q.pixKey, merchantName: q.storeName || 'Loja', amount: dep, txid: q.id.replace(/[^A-Za-z0-9]/g, '') });
           pix = `<p>Para confirmar, pague o sinal de <strong class="num-tabular">${escapeHtml(formatBrl(dep))}</strong> por Pix:</p>
             <div class="qv-qr">${renderQrSvg(code, 168)}</div>
+            <p class="qv-pix-to">Pix para: <strong>${escapeHtml(q.pixKey)}</strong>. Confira se o recebedor é ${escapeHtml(q.storeName || 'a loja')} no app do banco antes de pagar.</p>
             <label class="field-label-text" for="qv-pix">Pix copia e cola</label>
             <textarea id="qv-pix" class="text-input" rows="3" readonly>${escapeHtml(code)}</textarea>
             <button type="button" class="btn btn-secondary btn-block" id="qv-copy">Copiar código Pix</button>`;
         } catch { pix = ''; }
       }
-      done.innerHTML = `<p class="qv-ok" tabindex="-1">Aprovação enviada ✔ A loja recebe sua mensagem no WhatsApp.</p>${pix}`;
+      // window.open com noopener não diz se o WhatsApp abriu: não afirmamos envio e deixamos reenviar.
+      done.innerHTML = `<p class="qv-ok" tabindex="-1">Abrimos o WhatsApp com sua aprovação: toque em Enviar para avisar a loja.</p>
+        <a class="btn btn-secondary btn-block" id="qv-resend" href="${escapeHtml(approveUrl)}" target="_blank" rel="noopener">Não abriu? Enviar aprovação de novo</a>${pix}`;
       done.hidden = false;
       wrap.querySelector('#qv-actions').hidden = true;
       body.querySelectorAll('[data-quote-opt]').forEach(i => { i.disabled = true; });
@@ -3169,8 +3188,7 @@
       done.querySelector('.qv-ok').focus();
     });
     wrap.querySelector('.qv-close').addEventListener('click', () => {
-      wrap.remove();
-      document.body.classList.remove('admin-lock');
+      closeQuoteView();
       try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch { /* ignore */ }
     });
     requestAnimationFrame(() => { const t = wrap.querySelector('#qv-title'); if (t) { t.setAttribute('tabindex', '-1'); t.focus(); } });
@@ -3181,7 +3199,6 @@
   window.addEventListener('hashchange', async () => {
     const h = window.location.hash;
     if (h.startsWith('#orcamento=')) {
-      document.getElementById('quote-view')?.remove();
       openQuoteView(h.slice('#orcamento='.length));
     } else if (h.startsWith('#aprovacao=')) {
       try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch { /* ignore */ }

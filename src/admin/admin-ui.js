@@ -184,6 +184,8 @@
     const Ph = () => root.VitrinePhotos;
     let pendingPhoto = null;
     let thumbUrls = [];
+    // Fotos já lidas do aparelho: o "Enviar" chama o compartilhar direto no toque (iOS exige o gesto).
+    const photoCache = new Map();
     function photoBlock(o) {
       if (!Ph() || o.anonymized) return '';
       const ms = Ph().momentsFor(vertical(), A.normalizeStatus(vertical(), o.status));
@@ -204,11 +206,13 @@
     async function hydrateThumbs() {
       thumbUrls.forEach(u => URL.revokeObjectURL(u));
       thumbUrls = [];
+      photoCache.clear();
       const boxes = [...el('biz-admin-body').querySelectorAll('[data-thumbs]')];
       for (const box of boxes) {
         const [orderId, moment] = box.dataset.thumbs.split('|');
         let recs = [];
         try { recs = (await Ph().listPhotos(orderId)).filter(r => r.moment === moment); } catch { recs = []; }
+        photoCache.set(box.dataset.thumbs, recs);
         if (!document.contains(box)) continue;
         box.innerHTML = recs.map(r => {
           const url = URL.createObjectURL(r.blob);
@@ -263,21 +267,23 @@
         patchOrder(id, { photoSkip: { ...(o.photoSkip || {}), [moment]: true } });
         renderKeepingFocus([`[data-order="${CSS.escape(id)}"] [data-action="set-status"].btn-primary`, `[data-order="${CSS.escape(id)}"]`]);
       } else if (action === 'photo-del') {
+        if (!window.confirm('Apagar esta foto? Não dá para desfazer.')) return;
         await Ph().deletePhotos([btn.dataset.photo]).catch(() => {});
         patchOrder(id, { photos: Ph().bumpPhotos(o, moment, -1) });
         showToast('Foto apagada.');
         renderKeepingFocus([`[data-photo-block="${CSS.escape(id + '|' + moment)}"] [data-action="photo-take"]`, `[data-order="${CSS.escape(id)}"]`]);
       } else if (action === 'photo-send') {
-        let recs = [];
-        try { recs = (await Ph().listPhotos(id)).filter(r => r.moment === moment); } catch { recs = []; }
-        if (!recs.length) { showToast('Fotos não encontradas neste aparelho.'); return; }
+        const recs = photoCache.get(`${id}|${moment}`) || [];
+        if (!recs.length) { showToast('Fotos ainda carregando ou não encontradas neste aparelho. Tente de novo.'); return; }
         const files = recs.map((r, i) => new File([r.blob], Ph().photoFileName(vertical(), moment, id, i), { type: 'image/jpeg' }));
         const text = Ph().photoCaption(vertical(), moment, o, { storeName: storeName() });
+        // O WhatsApp no iPhone costuma descartar o texto junto das fotos: a legenda vai também para a área de transferência.
+        try { navigator.clipboard?.writeText(text).catch(() => {}); } catch { /* sem área de transferência */ }
         const res = await Ph().sharePhotos({ files, text, fallback: (fs, t) => {
           fs.forEach(f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
           window.open(A.buildWhatsAppLink(o.customerPhone || '', t), '_blank', 'noopener');
         } });
-        if (res === 'shared') { patchOrder(id, { photoSentAt: new Date().toISOString() }); showToast('Foto enviada ✔'); }
+        if (res === 'shared') { patchOrder(id, { photoSentAt: new Date().toISOString() }); showToast('Foto enviada ✔ Se a legenda não apareceu, cole no WhatsApp (já copiada).'); }
         else if (res === 'fallback') showToast('Este aparelho não anexa direto: a foto foi baixada. Anexe no WhatsApp que abriu.');
       }
     }
@@ -695,6 +701,12 @@
 
     function renderCustomers(orders) {
       const list = A.customersSummary(orders, today());
+      // Quem só tem orçamento (sem pedido) também aparece, para poder apagar os dados (LGPD).
+      if (Q() && Q().quoteSpec(vertical())) {
+        const known = new Set(list.map(c => c.key));
+        Q().quoteCustomers(loadQuotes().quotes).filter(c => !known.has(c.key))
+          .forEach(c => list.push({ ...c, orders: 0, spent: 0, daysSinceLast: null, recurring: false, quoteOnly: true }));
+      }
       return `<p class="biz-muted">Quem mais compra e quem sumiu. Cliente parado há 21+ dias merece um convite.
           Se um cliente pedir, "Apagar dados" tira nome, telefone e endereço dele; o valor das vendas continua no caixa.</p>
         <div class="biz-list">${list.length ? list.map(c => {
@@ -703,7 +715,7 @@
           const link = c.phone && c.daysSinceLast >= 21 ? A.buildWhatsAppLink(c.phone, `Oi, ${first}! Sentimos sua falta aqui na ${store}. Tem novidade esperando por você 😉`) : '';
           return `<div class="biz-row">
             <div><strong>${esc(c.name)}</strong> ${c.recurring ? '<span class="biz-pill" data-status="entregue">Recorrente</span>' : ''}
-              <span class="biz-muted"> • ${c.orders} compra(s) • ${brl(c.spent)} • última ${c.daysSinceLast === 0 ? 'hoje' : `há ${c.daysSinceLast} dia(s)`}</span></div>
+              <span class="biz-muted"> • ${c.quoteOnly ? 'só orçamento' : `${c.orders} compra(s) • ${brl(c.spent)} • última ${c.daysSinceLast === 0 ? 'hoje' : `há ${c.daysSinceLast} dia(s)`}`}</span></div>
             <div class="biz-row-actions">
               ${link ? `<a class="btn btn-secondary btn-sm" href="${esc(link)}" target="_blank" rel="noopener">Reativar</a>` : ''}
               <button type="button" class="btn btn-ghost btn-sm" data-action="forget-customer" data-key="${esc(c.key)}" aria-label="Apagar dados de ${esc(c.name)}">Apagar dados</button>
@@ -901,8 +913,9 @@
       } else if (action === 'forget-customer') {
         const key = btn.dataset.key;
         const target = loadOrders().orders.filter(o => A.customerKeyOf(o) === key);
-        if (!target.length) return;
-        if (!window.confirm(`Apagar nome, telefone e endereço deste cliente de ${target.length} pedido(s)? O valor das vendas continua no caixa. Não dá para desfazer.`)) return;
+        const hasQuotes = !!(Q() && Q().quoteSpec(vertical()) && Q().quoteCustomers(loadQuotes().quotes).some(c => c.key === key));
+        if (!target.length && !hasQuotes) return;
+        if (!window.confirm(`Apagar nome, telefone e endereço deste cliente${target.length ? ` de ${target.length} pedido(s)` : ''}${hasQuotes ? ' e dos orçamentos' : ''}? O valor das vendas continua no caixa. Não dá para desfazer.`)) return;
         const patch = { ...A.anonymizePatch(), photos: {} };
         target.forEach(o => patchOrder(o.id, patch));
         if (Ph()) Ph().allPhotoMeta().then(m => Ph().deletePhotos(Ph().recordsForOrders(m, target.map(o => o.id)))).catch(() => {});
@@ -979,7 +992,9 @@
         if (!items.length || items.every(i => !(i.price > 0))) { showToast('Coloque ao menos um item com valor.'); focusQuote(['[data-qitem="0"] input[data-field="name"]']); return; }
         const { id, nonce } = Q().newQuoteIds();
         const c = storeContact();
+        if (!c.whatsapp) { showToast('Cadastre o WhatsApp da loja antes: é para lá que a aprovação do cliente volta.'); return; }
         const q = Q().buildQuote({ ...d, id, nonce, items, vertical: vertical(), storeName: storeName(), storeWhatsapp: c.whatsapp, pixKey: c.pixKey });
+        if (!Q().fitsLink(q)) { showToast('Orçamento grande demais para um link. Encurte os nomes dos itens ou a observação.'); return; }
         const { quotes } = loadQuotes();
         saveQuotes([q, ...quotes].slice(0, 200));
         const link = `${appBase()}#orcamento=${Q().encodeQuoteLink(q)}`;
@@ -1015,7 +1030,8 @@
       if (r.result === 'approved') {
         saveQuotes(r.quotes);
         const orderId = registerApproved(r.quote);
-        showToast(`${appr.customerFirstName || 'Cliente'} aprovou o orçamento ${r.quote.id} ✔ ${formatBrl(r.quote.total)} • ${A.statusLabel(vertical(), Q().quoteToOrder(r.quote).status)} (${orderId})`);
+        const diff = appr.total > 0 && appr.total !== r.quote.total ? ` Atenção: o link dizia ${formatBrl(appr.total)}; vale o valor guardado aqui. Confira o sinal com o cliente.` : '';
+        showToast(`${appr.customerFirstName || 'Cliente'} aprovou o orçamento ${r.quote.id} ✔ ${formatBrl(r.quote.total)} • ${A.statusLabel(vertical(), Q().quoteToOrder(r.quote).status)} (${orderId})${diff}`);
       } else if (r.result === 'already') showToast(`O orçamento ${r.quote.id} já estava aprovado.`);
       else if (r.result === 'bad-code') showToast('O código desta aprovação não confere com o orçamento. Confirme com o cliente antes de seguir.');
       else if (appr.items.length) {

@@ -53,7 +53,7 @@ test('link do cliente: ida e volta, sem telefone do cliente, e rejeita lixo', ()
   assert.strictEqual(back.customerFirstName, 'Carla');
   assert.strictEqual(back.items.length, 3);
   assert.strictEqual(back.items[2].optional, true);
-  assert.ok(!JSON.stringify(back).includes('11988887777'), 'o link não leva o telefone do cliente');
+  assert.ok(!Buffer.from(token, 'base64url').toString('utf8').includes('11988887777'), 'o link (token cru) não leva o telefone do cliente');
   assert.strictEqual(Q.decodeQuoteLink('não-é-token!'), null);
   assert.strictEqual(Q.decodeQuoteLink('x'.repeat(5000)), null);
   assert.strictEqual(Q.decodeQuoteLink(Buffer.from('{"i":"x"}').toString('base64url')), null, 'sem itens');

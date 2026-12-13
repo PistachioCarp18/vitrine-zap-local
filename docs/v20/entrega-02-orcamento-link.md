@@ -22,7 +22,7 @@ Origem: [estudo de mercado](estudo-mercado-concorrentes.md), prioridade 2 (Ofici
 - **Telefone:** o link do cliente não leva o telefone dele.
 - **Texto do link:** é saneado e limitado; a tela escapa tudo.
 - **Outro aparelho:** se o orçamento foi feito em outro aparelho, a aprovação é registrada com os valores do link e um aviso para conferir.
-- **LGPD:** "Apagar dados do cliente" também limpa os orçamentos.
+- **LGPD:** "Apagar dados do cliente" também limpa os orçamentos, inclusive de quem só tem orçamento, sem pedido (corrigido na [revisão dos squads](revisao-squads.md)).
 
 ## Limites
 - **Cores da tela do cliente:** seguem a vitrine aberta no aparelho dele, não as do nicho da loja.

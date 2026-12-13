@@ -223,11 +223,28 @@
     return { waiting, approved, closed };
   }
 
+  // Mesma regra do link da Gestão (admin-core buildWhatsAppLink): 10–11 dígitos ganham o 55 do país (DDD 55 incluso).
+  function waNumber(phone) {
+    const d = String(phone || '').replace(/\D/g, '');
+    return d.length >= 10 && d.length <= 11 ? `55${d}` : d;
+  }
+  // O cliente só abre links até LINK_MAX; confere antes de mandar.
+  function fitsLink(q) { return encodeQuoteLink(q).length <= LINK_MAX; }
+  const quoteKey = (q) => String(q.customerPhone || '').replace(/\D/g, '') || String(q.customerName || '').trim().toLowerCase();
+  // Clientes que aparecem nos orçamentos (para "Apagar dados" mesmo sem pedido).
+  function quoteCustomers(quotes) {
+    const map = new Map();
+    (quotes || []).filter(q => !q.anonymized).forEach(q => {
+      const key = quoteKey(q);
+      if (key && !map.has(key)) map.set(key, { key, name: q.customerName || 'Cliente', phone: String(q.customerPhone || '').replace(/\D/g, '') });
+    });
+    return Array.from(map.values());
+  }
+
   function anonymizeQuotes(quotes, key) {
     const k = String(key || '').toLowerCase();
     return (quotes || []).map(q => {
-      const qk = String(q.customerPhone || '').replace(/\D/g, '') || String(q.customerName || '').trim().toLowerCase();
-      return qk === k ? { ...q, customerName: '', customerPhone: '', vehicleModel: '', vehiclePlate: '', note: '', anonymized: true } : q;
+      return quoteKey(q) === k ? { ...q, customerName: '', customerPhone: '', vehicleModel: '', vehiclePlate: '', note: '', anonymized: true } : q;
     });
   }
 
@@ -286,7 +303,7 @@
   return {
     QUOTE_SPECS, QUOTE_MAX_ITEMS, quoteSpec, quoteTotals, normalizeSelected, chosenItems, newQuoteIds, buildQuote,
     encodeQuoteLink, decodeQuoteLink, encodeApproval, decodeApproval, applyApproval, quoteToOrder,
-    quoteSendMessage, approvalMessage, depositAmount, quoteBoard, anonymizeQuotes, renderQuoteView, buildDemoQuotes,
+    quoteSendMessage, approvalMessage, depositAmount, quoteBoard, anonymizeQuotes, waNumber, fitsLink, quoteCustomers, renderQuoteView, buildDemoQuotes,
     localIsoDate, brDate,
   };
 }));
