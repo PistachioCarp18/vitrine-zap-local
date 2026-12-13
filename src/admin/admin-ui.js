@@ -180,6 +180,108 @@
       return bits.length ? `<p class="biz-order-meta">${bits.join(' • ')}</p>` : '';
     }
 
+    // v20: fotos do pedido (ficam só neste aparelho; vão ao cliente pelo compartilhar do celular).
+    const Ph = () => root.VitrinePhotos;
+    let pendingPhoto = null;
+    let thumbUrls = [];
+    function photoBlock(o) {
+      if (!Ph() || o.anonymized) return '';
+      const ms = Ph().momentsFor(vertical(), A.normalizeStatus(vertical(), o.status));
+      if (!ms.length) return '';
+      const next = A.nextStatus(vertical(), o.status);
+      const gated = next ? Ph().requiredMoment(vertical(), next, o) : null;
+      return ms.map(m => {
+        const n = Ph().photoCount(o, m.id);
+        if (gated === m.id && !n) return '';
+        return `<div class="biz-photos" data-photo-block="${esc(o.id)}|${esc(m.id)}">
+          ${n ? `<div class="biz-thumbs" data-thumbs="${esc(o.id)}|${esc(m.id)}" aria-label="${n} foto(s): ${esc(m.label)}"></div>` : ''}
+          <div class="biz-photo-actions">
+            ${Ph().canAddPhoto(vertical(), m.id, o) ? `<button type="button" class="btn btn-secondary btn-sm" data-action="photo-take" data-id="${esc(o.id)}" data-moment="${esc(m.id)}">📷 ${esc(n ? 'Mais uma foto' : m.label)}</button>` : ''}
+            ${n ? `<button type="button" class="btn btn-secondary btn-sm" data-action="photo-send" data-id="${esc(o.id)}" data-moment="${esc(m.id)}">Enviar ${n > 1 ? `${n} fotos` : 'foto'} ao cliente</button>` : ''}
+          </div></div>`;
+      }).join('');
+    }
+    async function hydrateThumbs() {
+      thumbUrls.forEach(u => URL.revokeObjectURL(u));
+      thumbUrls = [];
+      const boxes = [...el('biz-admin-body').querySelectorAll('[data-thumbs]')];
+      for (const box of boxes) {
+        const [orderId, moment] = box.dataset.thumbs.split('|');
+        let recs = [];
+        try { recs = (await Ph().listPhotos(orderId)).filter(r => r.moment === moment); } catch { recs = []; }
+        if (!document.contains(box)) continue;
+        box.innerHTML = recs.map(r => {
+          const url = URL.createObjectURL(r.blob);
+          thumbUrls.push(url);
+          return `<span class="biz-thumb"><img src="${url}" alt="" width="64" height="64" loading="lazy" decoding="async"><button type="button" class="biz-thumb-del" data-action="photo-del" data-photo="${esc(r.id)}" data-id="${esc(orderId)}" data-moment="${esc(moment)}" aria-label="Apagar esta foto">×</button></span>`;
+        }).join('') || '<span class="biz-muted">Fotos não encontradas neste aparelho.</span>';
+      }
+    }
+    function photoInput() {
+      let input = el('biz-photo-input');
+      if (!input) {
+        input = document.createElement('input');
+        Object.assign(input, { type: 'file', accept: 'image/*', id: 'biz-photo-input', hidden: true, multiple: true });
+        input.setAttribute('capture', 'environment');
+        input.addEventListener('change', onPhotoPicked);
+        el('business-admin').appendChild(input);
+      }
+      return input;
+    }
+    async function onPhotoPicked(e) {
+      const files = [...(e.target.files || [])];
+      e.target.value = '';
+      const ctx = pendingPhoto;
+      pendingPhoto = null;
+      if (!ctx || !files.length) return;
+      const o = loadOrders().orders.find(x => x.id === ctx.orderId);
+      const m = Ph().momentOf(vertical(), ctx.moment);
+      if (!o || !m) return;
+      const room = Math.max(0, m.max - Ph().photoCount(o, m.id));
+      let saved = 0;
+      for (const f of files.slice(0, room)) {
+        try {
+          const blob = await Ph().compressImage(f);
+          await Ph().putPhoto({ id: `${o.id}-${m.id}-${Date.now()}-${saved}`, orderId: o.id, moment: m.id, blob, at: new Date().toISOString() });
+          saved += 1;
+        } catch { /* foto ilegível ou armazenamento cheio */ }
+      }
+      if (!saved) { showToast('Não deu para guardar a foto neste aparelho. Tente de novo.'); return; }
+      patchOrder(o.id, { photos: Ph().bumpPhotos(o, m.id, saved) });
+      showToast(`${saved} foto(s) guardada(s) ✔${files.length > room ? ` Limite de ${m.max}.` : ''}`);
+      renderKeepingFocus([`[data-photo-block="${CSS.escape(o.id + '|' + m.id)}"] [data-action="photo-send"]`, `[data-order="${CSS.escape(o.id)}"]`]);
+    }
+    async function photoAction(action, btn) {
+      const id = btn.dataset.id;
+      const moment = btn.dataset.moment;
+      const o = loadOrders().orders.find(x => x.id === id);
+      if (!o) return;
+      if (action === 'photo-take') {
+        pendingPhoto = { orderId: id, moment };
+        photoInput().click();
+      } else if (action === 'photo-skip') {
+        patchOrder(id, { photoSkip: { ...(o.photoSkip || {}), [moment]: true } });
+        renderKeepingFocus([`[data-order="${CSS.escape(id)}"] [data-action="set-status"].btn-primary`, `[data-order="${CSS.escape(id)}"]`]);
+      } else if (action === 'photo-del') {
+        await Ph().deletePhotos([btn.dataset.photo]).catch(() => {});
+        patchOrder(id, { photos: Ph().bumpPhotos(o, moment, -1) });
+        showToast('Foto apagada.');
+        renderKeepingFocus([`[data-photo-block="${CSS.escape(id + '|' + moment)}"] [data-action="photo-take"]`, `[data-order="${CSS.escape(id)}"]`]);
+      } else if (action === 'photo-send') {
+        let recs = [];
+        try { recs = (await Ph().listPhotos(id)).filter(r => r.moment === moment); } catch { recs = []; }
+        if (!recs.length) { showToast('Fotos não encontradas neste aparelho.'); return; }
+        const files = recs.map((r, i) => new File([r.blob], Ph().photoFileName(vertical(), moment, id, i), { type: 'image/jpeg' }));
+        const text = Ph().photoCaption(vertical(), moment, o, { storeName: storeName() });
+        const res = await Ph().sharePhotos({ files, text, fallback: (fs, t) => {
+          fs.forEach(f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+          window.open(A.buildWhatsAppLink(o.customerPhone || '', t), '_blank', 'noopener');
+        } });
+        if (res === 'shared') { patchOrder(id, { photoSentAt: new Date().toISOString() }); showToast('Foto enviada ✔'); }
+        else if (res === 'fallback') showToast('Este aparelho não anexa direto: a foto foi baixada. Anexe no WhatsApp que abriu.');
+      }
+    }
+
     function orderCard(o, opts = {}) {
       const v = vertical();
       const next = A.nextStatus(v, o.status);
@@ -190,6 +292,7 @@
       const usePkg = Boolean(isDone && club.pkg);
       const wa = next ? waLink(o, next, isDone ? club.note : '') : '';
       const canCancel = !['entregue', 'cancelado', 'atendido', 'faltou'].includes(A.normalizeStatus(v, o.status));
+      const needPhoto = next && Ph() ? Ph().requiredMoment(v, next, o) : null;
       return `<article class="biz-order${opts.late ? ' is-late' : ''}" data-order="${esc(o.id)}">
         <header class="biz-order-head">
           <div>
@@ -200,6 +303,7 @@
         </header>
         <p class="biz-order-items">${items || '<span class="biz-muted">Sem itens</span>'}</p>
         ${orderDetails(o)}
+        ${photoBlock(o)}
         <footer class="biz-order-foot">
           <strong class="num-tabular">${brl(o.total)}</strong>
           <span class="biz-muted">${esc(o.paymentMethod || 'Pix')}${o.deliveryMode ? ' • ' + esc(o.deliveryMode) : ''}</span>
@@ -207,7 +311,9 @@
             ${v === 'barbearia' && A.normalizeStatus(v, o.status) === 'novo' ? `<button type="button" class="btn btn-secondary btn-sm" data-action="set-status" data-id="${esc(o.id)}" data-status="faltou">Faltou</button>` : ''}
             ${canCancel ? `<button type="button" class="btn btn-ghost btn-sm" data-action="set-status" data-id="${esc(o.id)}" data-status="cancelado">Cancelar</button>` : ''}
             ${o.payDeposit50 && !o.balancePaid ? `<button type="button" class="btn btn-secondary btn-sm" data-action="balance-paid" data-id="${esc(o.id)}">Saldo recebido</button>` : ''}
-            ${next ? `<button type="button" class="btn btn-primary btn-sm" data-action="set-status" data-id="${esc(o.id)}" data-status="${esc(next)}" data-wa="${esc(wa)}"${usePkg ? ` data-pkg="${esc(club.pkg.id)}"` : ''}>${esc(nextLabel)}${usePkg ? ' + usar pacote' : ''}${wa ? ' + avisar' : ''}</button>` : ''}
+            ${needPhoto ? `<button type="button" class="btn btn-ghost btn-sm" data-action="photo-skip" data-id="${esc(o.id)}" data-moment="${esc(needPhoto)}">${esc(nextLabel)} sem foto</button>
+              <button type="button" class="btn btn-primary btn-sm" data-action="photo-take" data-id="${esc(o.id)}" data-moment="${esc(needPhoto)}">📷 ${esc(Ph().momentOf(v, needPhoto).label)} para liberar</button>`
+            : next ? `<button type="button" class="btn btn-primary btn-sm" data-action="set-status" data-id="${esc(o.id)}" data-status="${esc(next)}" data-wa="${esc(wa)}"${usePkg ? ` data-pkg="${esc(club.pkg.id)}"` : ''}>${esc(nextLabel)}${usePkg ? ' + usar pacote' : ''}${wa ? ' + avisar' : ''}</button>` : ''}
           </div>
         </footer>
       </article>`;
@@ -720,6 +826,7 @@
       el('biz-admin-tabs').innerHTML = s.tabs.map(t => `<button type="button" role="tab" class="biz-tab" id="biz-tab-${esc(t.id)}" data-action="go-tab" data-tab="${esc(t.id)}" aria-selected="${t.id === activeTab}" tabindex="${t.id === activeTab ? '0' : '-1'}">${esc(t.label)}</button>`).join('');
       const body = el('biz-admin-body');
       body.setAttribute('aria-labelledby', `biz-tab-${activeTab}`);
+      if (Ph()) setTimeout(() => { hydrateThumbs(); }, 0);
       body.innerHTML = `${demo ? '<p class="biz-demo-banner">Dados de demonstração — somem quando chegar o primeiro pedido real pelo WhatsApp.</p>' : ''}${(RENDERERS[activeTab] || renderDashboard)(orders)}`;
     }
 
@@ -796,8 +903,9 @@
         const target = loadOrders().orders.filter(o => A.customerKeyOf(o) === key);
         if (!target.length) return;
         if (!window.confirm(`Apagar nome, telefone e endereço deste cliente de ${target.length} pedido(s)? O valor das vendas continua no caixa. Não dá para desfazer.`)) return;
-        const patch = A.anonymizePatch();
+        const patch = { ...A.anonymizePatch(), photos: {} };
         target.forEach(o => patchOrder(o.id, patch));
+        if (Ph()) Ph().allPhotoMeta().then(m => Ph().deletePhotos(Ph().recordsForOrders(m, target.map(o => o.id)))).catch(() => {});
         if (A.clubSpec(vertical())) saveClub(A.anonymizeClub(loadClub(), key));
         if (Q() && Q().quoteSpec(vertical())) saveQuotes(Q().anonymizeQuotes(loadQuotes().quotes, key));
         showToast('Dados do cliente apagados ✔');
@@ -827,6 +935,7 @@
         showToast(`${qty} selo(s) lançados ✔`);
         renderKeepingFocus([`[data-loyal-row="${CSS.escape(key)}"]`, '[data-action="club-stamp"]']);
       } else if (action.startsWith('quote-')) quoteAction(action, btn);
+      else if (action.startsWith('photo-')) photoAction(action, btn);
       else if (action === 'export-csv') exportCsv(loadOrders().orders);
       else if (action === 'print') window.print();
       else if (action === 'print-cards') printDayCards(btn.dataset.day);
@@ -1053,6 +1162,7 @@
       lastTrigger = active && active !== document.body && !insideAdmin ? active : el('open-admin-btn');
       selectedDay = today();
       if (tab) activeTab = tab;
+      if (Ph()) Ph().allPhotoMeta().then(m => Ph().deletePhotos(Ph().prunable(m, Date.now()))).catch(() => {});
       render();
       el('business-admin').classList.remove('hidden');
       document.body.classList.add('admin-lock');

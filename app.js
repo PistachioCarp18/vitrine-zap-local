@@ -3073,6 +3073,7 @@
     if (!adminLoading) {
       adminLoading = Promise.all([
         loadAsset('link', { rel: 'stylesheet', href: './styles/admin.css' }),
+        loadAsset('script', { src: './src/photos.js' }),
         loadAsset('script', { src: './src/admin/admin-core.js' }).then(() => loadAsset('script', { src: './src/admin/admin-ui.js' })),
       ]).then(() => {
         adminUI = window.VitrineAdminUI.create({

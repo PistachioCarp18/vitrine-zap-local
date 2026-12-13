@@ -40,7 +40,7 @@ try {
       const [pth, hsh = ''] = urlPath.split('#'); await send('Page.navigate', { url: `http://localhost:4173${pth}${pth.includes('?') ? '&' : '?'}_=${Date.now()}${hsh ? '#' + hsh : ''}` });
       for (let i = 0; i < 60; i++) { await sleep(250); try { if (await evaluate(`document.readyState==='complete' && !document.body.classList.contains('booting')`)) break; } catch { /* carregando */ } }
       await sleep(1000);
-      if (js) { await evaluate(`(() => { ${js} })()`); await sleep(500); }
+      if (js) { await evaluate(`(async () => { ${js} })()`); await sleep(500); }
       const { data } = await send('Page.captureScreenshot', { format: 'png' });
       const file = path.join(outDir, `${name}.png`);
       writeFileSync(file, Buffer.from(data, 'base64'));

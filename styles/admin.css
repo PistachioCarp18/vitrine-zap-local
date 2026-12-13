@@ -239,3 +239,12 @@ body.admin-lock { overflow: hidden; }
 .biz-quote-sum { font-size: 0.8rem; margin-top: 2px; overflow-wrap: anywhere; }
 .biz-pill-ok { background: #ECFDF3; color: #067647; }
 @media (forced-colors: active) { .biz-quote-item { border-color: CanvasText; } }
+
+/* v20 — fotos do pedido */
+.biz-photos { display: grid; gap: 8px; padding: 8px 0 0; border-top: 1px dashed var(--hairline); }
+.biz-thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.biz-thumb { position: relative; width: 64px; height: 64px; }
+.biz-thumb img { width: 64px; height: 64px; object-fit: cover; border-radius: var(--radius-box); border: 1px solid var(--hairline); display: block; }
+.biz-thumb-del { position: absolute; top: -10px; right: -10px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--hairline); background: var(--surface-card); color: var(--text-primary); font-size: 1rem; line-height: 1; cursor: pointer; }
+.biz-thumb-del::after { content: ''; position: absolute; inset: -8px; }
+.biz-photo-actions { display: flex; flex-wrap: wrap; gap: 6px; }
